@@ -5,6 +5,11 @@
 > **Ana çıktı:** [`cikti/Hile_Denetim_Modeli.xlsx`](cikti/Hile_Denetim_Modeli.xlsx). 90.720 canlı formül içerir, formül hatası yoktur.
 > Doğrulama: [`cikti/dogrulama_raporu.md`](cikti/dogrulama_raporu.md)
 
+> **Finans organizasyonu:** [`organizasyon/`](organizasyon/README.md) klasöründe rol tanımları, 8 iş akışı,
+> onay yetki matrisi, görevler ayrılığı, RACI, 30 kontrollük kontrol matrisi, 7 eğitim modülü, klasör yapısı ve
+> uygulama şablonları bulunur. Modeldeki 59 testin her biri bir kontrole, kontrol sahibine ve kanıt klasörüne
+> bağlıdır. Excel: [`cikti/Finans_Organizasyon_Modeli.xlsx`](cikti/Finans_Organizasyon_Modeli.xlsx)
+
 ---
 
 ## 1. Mimari
@@ -183,8 +188,12 @@ src/
   dogrula.py         recall / precision / algoritma mutabakatı
   yeniden_hesapla.py LibreOffice ile kopya üzerinde yeniden hesaplama
   testler.py         test kütüphanesi (tek kaynak)
+  organizasyon.py    roller, yetki matrisi, SoD, RACI, kontroller, eğitim, klasörler (tek kaynak)
+  organizasyon_uret.py  organizasyon dokümanları + Excel + fiili SoD analizi + klasör iskeleti
   ortak.py           VKN/TCKN/IBAN algoritmaları, normalizasyon
 veri/                ERP verisi (CSV) + gercek_anomaliler.csv
 dis_veri/            kazınan dış veri + yedek/
-cikti/               Hile_Denetim_Modeli.xlsx, dogrulama_raporu.md, py_*.csv
+cikti/               Hile_Denetim_Modeli.xlsx, Finans_Organizasyon_Modeli.xlsx, dogrulama_raporu.md,
+                     sod_fiili.csv, py_*.csv
+organizasyon/        rol tanımları, iş akışları, yetki/kontrol matrisleri, eğitim, klasör yapısı, şablonlar
 ```

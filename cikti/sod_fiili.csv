@@ -1,0 +1,15 @@
+KullaniciID,AdSoyad,Rol,RolKodu,Faaliyetler,RolDisiFaaliyet,SoDCatismalari,OzOnay_T09,KendiTedarikcisiniOnay_G09,LimitAsimi_T10,Seviye
+U01,Ayşe Kaya,Muhasebe Uzmanı,R07,"F05×339, F06×499",F05,F05+F06 (Kritik),2,0,2,Kritik
+U02,Mehmet Demir,Muhasebe Uzmanı,R07,"F05×357, F06×505",F05,F05+F06 (Kritik),6,0,3,Kritik
+U03,Can Yılmaz,Satınalma Şefi,R06,"F01×1, F05×33, F06×131","F01, F05, F06",F01+F06 (Kritik); F01+F05 (Kritik); F05+F06 (Kritik),33,33,2,Kritik
+U04,Elif Şahin,Finans Şefi,R05,F06×78,—,—,0,0,0,Uygun
+U05,Burak Çelik,Finans Müdürü,R03,F06×58,—,—,0,0,0,Uygun
+U06,Zeynep Arslan,Satınalma Müdürü,R04,"F01×1, F06×67","F01, F06",F01+F06 (Kritik),0,0,0,Kritik
+U07,Hakan Öztürk,Mali İşler Direktörü,R02,F06×57,—,—,0,0,0,Uygun
+U08,Selin Aydın,CFO,R01,F06×40,—,—,0,0,0,Uygun
+U09,Emre Koç,Muhasebe Personeli,R08,"F01×36, F05×368",F01,F01+F05 (Kritik),0,0,0,Kritik
+U10,Deniz Kurt,Muhasebe Personeli,R08,"F01×29, F05×338",F01,F01+F05 (Kritik),0,0,0,Kritik
+K1,Kasiyer K1,Kasiyer,R09,"F11×192, F12×192",—,F11+F12 (Yüksek),0,0,0,Kabul (telafi edici)
+K2,Kasiyer K2,Kasiyer,R09,"F11×170, F12×170",—,F11+F12 (Yüksek),0,0,0,Kabul (telafi edici)
+K3,Kasiyer K3,Kasiyer,R09,"F11×172, F12×172",—,F11+F12 (Yüksek),0,0,0,Kabul (telafi edici)
+K4,Kasiyer K4,Kasiyer,R09,"F11×171, F12×171",—,F11+F12 (Yüksek),0,0,0,Kabul (telafi edici)
