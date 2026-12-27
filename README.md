@@ -197,12 +197,14 @@ cikti/               Hile_Denetim_Modeli.xlsx, dogrulama_raporu.md, py_*.csv
 
 | Sayfa | İçerik |
 |---|---|
-| Özet | Ekip başına dosya, biten ve kalan; son günler; kalan dosyalar; kontrol edilmesi gerekenler |
-| Dosyalar | Arama, süzgeç, şirkete ve ekibe göre sıralama, durum ve bildirim işaretleme, mükellef geçmişi |
-| Gelir ve kurumlar | Yıllık beyannameler, ekip ve mükellef bazında; gelir Şubat, kurumlar Mart dönem sayfasından okunur |
+| Özet | Ekip başına dosya, biten ve kalan; beyannameler, geçici ve yıllık vergiler ile e-defterlerin ekip, şahıs ve şirket dağılımı; son günler; kontrol edilmesi gerekenler |
+| Dosyalar | Seçilen ayın beyanname türleri; arama, süzgeç, şirkete ve ekibe göre sıralama, durum ve bildirim işaretleme |
+| Geçici, gelir, kurumlar | Dört geçici vergi dönemi ile yıllık beyannameler, mükellef başına tek satır |
 | İş akışı | Bekliyor, İşlemde, Hazır, Verildi, Bildirildi sütunlarında beyanname kartları |
 | İş yükü | Ekip karşılaştırması, dönemlere ve günlere göre yoğunluk |
-| E-defter | Ay ay yükleme ve mali mühür bitiş tarihleri |
+| E-defter | 2025-2028 yılları için ay ay yükleme ve mali mühür bitiş tarihleri |
+
+Dönemler Aralık 2028'e kadar açıktır. Excel'de sayfası olmayan ay, bir önceki ayın listesinden türetilir: ekip, bildirim yolu, not ve GEKAP işareti ileri taşınır, durum işaretleri boş gelir. Geçici vergi 1, 4, 7 ve 10. ay, gelir vergisi 2. ay, kurumlar vergisi 3. ay, GEKAP 3, 6, 9 ve 12. ay döneminde izlenir.
 
 Excel'de dönem sayfaları `11-2026`, e-defter sayfası `EDEFTER 2026` biçiminde adlandırılmalıdır. İşaretler açılan tarayıcıda saklanır; "Yedek indir" ile başka bilgisayara taşınır.
 
