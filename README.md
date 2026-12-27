@@ -197,21 +197,23 @@ cikti/               Hile_Denetim_Modeli.xlsx, dogrulama_raporu.md, py_*.csv
 
 Arayüz koyu cam kartlardan oluşur, açık görünüme menüden geçilir. Geçişler tarayıcının kendi animasyonlarıyla yapılır; işletim sisteminde "hareketi azalt" açıksa kapanır. Yazı tipi Urbanist (SIL OFL 1.1) dosyanın içine gömülüdür.
 
+Ay seçimi **beyannamenin verildiği aya** göredir: "Nisan 2027 (Mart dönemi)" seçilince KDV 1, KDV 2, aylık ve 3 aylık muhtasar, kurumlar vergisi ve GEKAP gelir. Kayıtlar ve Excel sayfaları vergi dönemiyle tutulmaya devam eder; `03-2027` sayfası ekranda Nisan 2027'dir.
+
 | Sayfa | İçerik |
 |---|---|
-| Özet | Ekip başına dosya, biten ve kalan; seçili ayın beyannameleri ve e-defterleri; yaklaşan günler; dönemlere göre eğri; kalanların türe dağılımı |
-| Dosyalar | Seçilen ayın beyanname türleri; arama, süzgeç, sıralama, durum ve bildirim işaretleme, tek tek ya da toplu ekip değiştirme |
+| Özet | Seçilen ayda verilecek beyannameler, dönemi, son günü ve dosya sayısı; ekip başına dosya, biten ve kalan; seçili ayın beyannameleri ve e-defterleri; yaklaşan günler; aylara göre eğri; kalanların türe dağılımı |
+| Dosyalar | Seçilen ayda verilecek beyannameler, basınca yalnızca o türün dosyaları; arama, süzgeç, sıralama, durum ve bildirim işaretleme, tek tek ya da toplu ekip değiştirme |
 | Dosyalar, İş akışı sekmesi | Bekliyor, İşlemde, Hazır, Verildi, Bildirildi sütunlarında beyanname kartları |
-| Dosyalar, Kontrol edilecekler sekmesi | Eksik bildirimler, mali mühür süreleri, atanmamış ekipler, eski dönemlerde açık kalanlar |
-| İş yükü | Ekip karşılaştırması, dönemlere ve günlere göre yoğunluk |
-| Vergi takvimi | 2027 ve 2028 için bütün son günler, hafta sonu ve resmî tatil kaymalarıyla; kalan dosya sayısı ve ilgili döneme geçiş |
+| Dosyalar, Kontrol edilecekler sekmesi | Eksik bildirimler, mali mühür süreleri, atanmamış ekipler, eski aylarda açık kalanlar |
+| İş yükü | Ekip karşılaştırması, aylara ve günlere göre yoğunluk |
+| Vergi takvimi | 2027 ve 2028 için bütün son günler, hafta sonu ve resmî tatil kaymalarıyla; kalan dosya sayısı ve ilgili aya geçiş |
 | E-defter | 2025-2028 yılları için ay ay yükleme, aylık ve 3 aylık ayrımı, mali mühür bitiş tarihleri |
 
 Son günler yasal günden hesaplanır, tatile gelirse ilk iş gününe kaydırılır. 2028 ve sonrasının dinî bayram tarihleri hesapla bulunmuştur; Diyanet takvimi yayımlanınca `BAYRAM` listesi güncellenmelidir. GİB süre uzatımları elle işlenir.
 
 "Ekipleri düzenle" penceresinden ekipteki kişiler tek tek değiştirilir, tek kişilik ya da ikili yeni ekip kurulur, dosyalar ekipler arasında aktarılır. Excel'deki büyük harfli ünvan ve notlar ekranda yazım kurallarına göre gösterilir, Excel çıktısı özgün yazımı korur.
 
-Dönemler Mart 2029'a kadar açıktır; böylece 2028 yılının son geçici vergisi ile gelir ve kurumlar vergisi beyannameleri de izlenir. Muhtasar ve SGK dönemi (aylık ya da 3 aylık) firma bazında tutulur. Excel'de sayfası olmayan ay, bir önceki ayın listesinden türetilir: ekip, bildirim yolu, not ve GEKAP işareti ileri taşınır, durum işaretleri boş gelir. Geçici vergi 1, 4, 7 ve 10. ay, gelir vergisi 2. ay, kurumlar vergisi 3. ay, GEKAP 3, 6, 9 ve 12. ay döneminde izlenir.
+Aylar Nisan 2029'a kadar açıktır; böylece 2028 yılının son geçici vergisi ile gelir ve kurumlar vergisi beyannameleri de izlenir. Muhtasar ve SGK dönemi (aylık ya da 3 aylık) firma bazında tutulur. Excel'de sayfası olmayan ay, bir önceki ayın listesinden türetilir: ekip, bildirim yolu, not ve GEKAP işareti ileri taşınır, durum işaretleri boş gelir. Geçici vergi Şubat, Mayıs, Ağustos ve Kasım'da; gelir vergisi Mart'ta; kurumlar vergisi Nisan'da; GEKAP ve 3 aylık muhtasar Ocak, Nisan, Temmuz ve Ekim'de gelir.
 
 Excel'de dönem sayfaları `11-2026`, e-defter sayfası `EDEFTER 2026` biçiminde adlandırılmalıdır. İşaretler açılan tarayıcıda saklanır; "Yedek indir" ile başka bilgisayara taşınır.
 
