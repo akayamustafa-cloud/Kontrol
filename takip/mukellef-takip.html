@@ -747,9 +747,12 @@ const defYil = () => defYillari().includes(G.dyil) ? G.dyil : defYillari().inclu
 function defterler(y = defGercek().includes(+simdi().slice(0, 4)) ? +simdi().slice(0, 4) : defGercek().at(-1)) {
   if (!y) return []; if (onbellek['e' + y]) return onbellek['e' + y];
   const son = simdi(), M = satirlar(son), aktif = M.filter(s => s.takip), var_ = S.veri.defter[y], e = (ad, l, k) => (eslesme[k + ad] ??= [esle(ad, l, x => x.n)?.id])[0];
-  const taban = var_ || defterler(y - 1).filter(x => !x.g && x.ekip !== KAPANAN && defDurum(x.m[11]) !== 'yok').map(({ id, n, a, s, muhur, kisi }) => ({ id, n, a, s, muhur, kisi, m: Array(12).fill('') }));
+  const taban = var_ || defterler(y - 1).filter(x => !x.g && x.ekip !== KAPANAN && (x.yeniYil || defDurum(x.m[11]) !== 'yok')).map(({ id, n, a, s, muhur, kisi }) => ({ id, n, a, s, muhur, kisi, m: Array(12).fill('') }));
   for (const k in S.deg) if (k.startsWith('DE|') && y >= +son.slice(0, 4)) { const id = k.slice(3), v = S.deg[k].v, x = M.find(s => s.id === id), i = taban.findIndex(t => (t.kisi ?? e(t.n, aktif, 'a' + son)) === id); if (v && i < 0 && x && var_) (taban.ek ??= []).push({ id, n: x.n, a: v === 'A' ? 1 : 0, kisi: id, m: Array(12).fill('') }); }
   const r = [...taban, ...(taban.ek || [])].map(b => { const id = b.kisi ?? e(b.n, aktif, 'a' + son) ?? e(b.n, M, 'm' + son), k = M.find(s => s.id === id), dd = S.deg['DE|' + id]; const o = { ...b, m: b.m.map((v, i) => S.deg[`E${y}|${b.id}|${i}`]?.v ?? v), kisi: id, ekip: k?.ekipAdi || 'Eşleşmedi', sirket: !!(b.s || k?.sirket || sirketMi(b.n)) };
+    /* Açılıştan önceki boş aylar ve yeni yılda başlayacaklar beklenmez */
+    const ac = /(\d{2})[./](\d{2})[./](\d{4}) AÇILIŞ|AÇILIŞ (\d{2})[./](\d{2})[./](\d{4})/.exec(buyuk((b.not || '') + ' ' + (k?.not || ''))), ilk = ac ? (ac[3] || ac[6]) * 12 + +(ac[2] || ac[5]) - 1 : 0;
+    o.yeniYil = /YENİ YILDA/.test(buyuk(k?.kdv1)) && y === +son.slice(0, 4); o.m = o.m.map((v, i) => v || S.deg[`E${y}|${b.id}|${i}`] || !(o.yeniYil || y * 12 + i < ilk) ? v : 'YOK');
     o.ekipAdi = o.ekip; if (dd && y >= +son.slice(0, 4)) { if (dd.v) o.a = dd.v === 'A' ? 1 : 0; else o.g = 'E-defterden çıkan'; } o.muhur = S.deg[`E${y}|${b.id}|mm`]?.v ?? b.muhur ?? (/^@/.test(b.mm || '') ? b.mm.slice(1) : ''); return o; }); delete taban.ek;
   if (var_) for (const x of (S.veri.defter[y - 1] || []).filter(x => /^@/.test(x.mm || ''))) { const o = r.find(z => z.id === e(x.n, var_, 'mm' + y)); if (o && !o.muhur && !S.deg[`E${y}|${o.id}|mm`]) o.muhur = x.mm.slice(1); }
   return onbellek['e' + y] = r;
