@@ -188,3 +188,21 @@ veri/                ERP verisi (CSV) + gercek_anomaliler.csv
 dis_veri/            kazınan dış veri + yedek/
 cikti/               Hile_Denetim_Modeli.xlsx, dogrulama_raporu.md, py_*.csv
 ```
+
+---
+
+## Mükellef ve beyanname takibi
+
+`takip/mukellef-takip.html`, muhasebe ofisinin aylık takip Excel'ini okuyan tek dosyalık bir ekrandır. Tarayıcıda çift tıklayarak açılır; kurulum ve internet gerektirmez, yüklenen dosya bilgisayardan çıkmaz.
+
+| Sayfa | İçerik |
+|---|---|
+| Özet | Ekip başına dosya, biten ve kalan; son günler; kalan dosyalar; kontrol edilmesi gerekenler |
+| Dosyalar | Arama, süzgeç, durum ve bildirim işaretleme, mükellef geçmişi |
+| İş akışı | Bekliyor, İşlemde, Hazır, Verildi, Bildirildi sütunlarında beyanname kartları |
+| İş yükü | Ekip karşılaştırması, dönemlere ve günlere göre yoğunluk |
+| E-defter | Ay ay yükleme ve mali mühür bitiş tarihleri |
+
+Excel'de dönem sayfaları `11-2026`, e-defter sayfası `EDEFTER 2026` biçiminde adlandırılmalıdır. İşaretler açılan tarayıcıda saklanır; "Yedek indir" ile başka bilgisayara taşınır.
+
+**Mükellef verisi bu depoya konmaz.** Verili kopyalar `takip/gizli/` klasöründe tutulur ve `.gitignore` ile dışarıda bırakılır.
