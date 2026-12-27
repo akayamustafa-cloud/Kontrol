@@ -1,5 +1,5 @@
-// v2.9 ile v3.0'ı karşılaştırır ve yeni etkileşimleri dener.
-// Kullanım: node vezne_paneli/dogrula.js <v2.9.html> <v3.0.html> [ekran_klasoru]
+// v2.9 ile derlenen sürümü karşılaştırır ve yeni etkileşimleri dener.
+// Kullanım: node vezne_paneli/dogrula.js <v2.9.html> <v3.1.html> [ekran_klasoru]
 const { chromium } = require('playwright');
 const path = require('path');
 const [eski, yeni, ekran] = process.argv.slice(2);
@@ -53,7 +53,7 @@ async function veriEsitligi(b) {
   const [a, y] = await Promise.all([oku(eski), oku(yeni)]);
   const temiz = (d) => JSON.stringify(d).replace(/\d\d\.\d\d\.\d{4},? \d\d:\d\d(:\d\d)?/g, 'T');
   Object.keys(a).forEach((k) => kontrol('veri aynı: ' + k, temiz(a[k]) === temiz(y[k])));
-  kontrol('v3.0 sayfa hatası yok', y.hatalar.length === 0, y.hatalar);
+  kontrol('yeni sürüm hatasız', y.hatalar.length === 0, y.hatalar);
 }
 
 async function genelBakis(b) {
@@ -194,7 +194,7 @@ async function salOkunur(b) {
 
 async function telefon(b) {
   const p = await ac(b, yeni, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  for (const v of EKRANLAR) {
+  for (const v of [...EKRANLAR, 'kpi']) {
     await git(p, v);
     const t = await p.evaluate(() => { const c = document.querySelector('.content-scroll'); return Math.max(c.scrollWidth - c.clientWidth, document.documentElement.scrollWidth - innerWidth); });
     kontrol('telefonda taşma yok: ' + v, t <= 1, t);
@@ -210,9 +210,93 @@ async function telefon(b) {
   await p.context().close();
 }
 
+async function kpi(b) {
+  const p = await ac(b, yeni);
+  const sayi = (s) => Number(String(s).replace(/[^\d,-]/g, '').replace(',', '.')) || 0;
+  await git(p, 'raporlar');
+  await p.click('[data-rapor-tab="chart"]');
+  const yil = await p.evaluate(() => [...document.querySelectorAll('#monthlyChartTableBody .row-grandtotal td')].map((x) => x.textContent));
+  await git(p, 'kpi');
+  const oku = () => p.evaluate(() => ({
+    kare: [...document.querySelectorAll('.kpi-kare strong')].map((x) => x.textContent),
+    ilk: [...document.querySelectorAll('#kpiIlk tr[data-open-kisi]')].map((r) => ({ kod: r.dataset.openKisi, puan: +r.querySelector('.kpi-puan b').textContent, dokum: r.querySelector('.kpi-puan').title, neden: r.querySelector('.kpi-neden').innerText })),
+    kalan: document.querySelectorAll('#kpiKalan tr').length,
+    kalanGizli: document.getElementById('kpiKalan').hidden,
+    dugme: document.getElementById('kpiKalanBtn').textContent,
+    sube: [...document.querySelectorAll('#kpiSube tr:not(.kpi-detay)')].map((r) => [...r.cells].map((c) => c.innerText.split('\n')[0]))
+  }));
+  const a = await oku();
+  const top = a.sube[a.sube.length - 1], satirlar = a.sube.slice(0, -1);
+  kontrol('KPI yıl toplamı = MUHİM Raporları', Math.abs(sayi(top[5]) - sayi(yil[1])) < 1 && Math.abs(sayi(top[6]) - sayi(yil[2])) < 1, [top[5], top[6], yil]);
+  [[5, 'nakit'], [6, 'kredi kartı'], [7, 'iptal'], [8, 'noksan'], [9, 'fazla'], [10, 'suistimal']].forEach(([i, ad]) =>
+    kontrol('işletme satırları toplama eşit: ' + ad, Math.abs(satirlar.reduce((s, r) => s + sayi(r[i]), 0) - sayi(top[i])) <= satirlar.length, [ad, top[i]]));
+  kontrol('suistimal göstergesi menü rozetiyle aynı', a.kare[5] === (await p.textContent('#badgeSuistimal')), a.kare[5]);
+  kontrol('ilk listede 10 kişi, puana göre sıralı', a.ilk.length === 10 && a.ilk.every((x, i) => !i || a.ilk[i - 1].puan >= x.puan), a.ilk.map((x) => x.puan));
+  kontrol('puan = bileşen toplamı', a.ilk.every((x) => x.dokum.split('\n').reduce((s, r) => s + +r.match(/: (\d+)\//)[1], 0) === x.puan));
+  kontrol('kalanlar kapalı başlar', a.kalanGizli && a.kalan === 0 && a.dugme === 'Kalan 121 personeli göster', a.dugme);
+  await p.click('#kpiKalanBtn');
+  const c = await oku();
+  const hepsi = await p.evaluate(() => [...document.querySelectorAll('#kpiIlk tr, #kpiKalan tr')].map((r) => r.dataset.openKisi));
+  kontrol('göster 131 kişiyi tekrarsız açar', !c.kalanGizli && c.kalan === 121 && new Set(hepsi).size === 131 && c.dugme === 'Kalan 121 personeli gizle', [c.kalan, c.dugme]);
+  // Birbirini götüren kayıt sırası farkları ve eksik açılış devri puan getirmemeli
+  const satir = (kod) => p.evaluate((k) => { const r = document.querySelector(`#view-kpi tr[data-open-kisi="${k}"]`); return { puan: +r.querySelector('.kpi-puan b').textContent, neden: r.querySelector('.kpi-neden').innerText }; }, kod);
+  const devirNotu = (await p.textContent('#kpiVeriNotu')).match(/görünüyor\. (.+?) (-?₺[\d.]+)/);
+  const devirKod = devirNotu && await p.evaluate((ad) => { const r = [...document.querySelectorAll('#view-kpi tr[data-open-kisi]')].find((x) => x.querySelector('.cell-user-name').textContent === ad); return r && r.dataset.openKisi; }, devirNotu[1]);
+  const acilis = devirKod && await satir(devirKod);
+  kontrol('eksik açılış devri kişiye yazılmaz', !!acilis && !acilis.neden.includes(devirNotu[2]), acilis);
+  const noksanKod = await p.evaluate(() => { const r = [...document.querySelectorAll('#view-kpi tr[data-open-kisi]')].find((x) => /kurulum/.test(x.cells[7].textContent)); return r && r.dataset.openKisi; });
+  const once = await satir(noksanKod);
+  if (ekran) { await p.evaluate(() => { document.getElementById('kpiListeKutu').scrollTop = 500; }); await p.screenshot({ path: path.join(ekran, 'kpi_tumu.png') }); }
+  await p.click('#kpiKalanBtn');
+  kontrol('gizle tekrar kapatır', (await oku()).kalan === 0);
+
+  // Kurulum tutanakları ancak onaylanınca puana girer
+  await p.click('#kpiOrnekBtn');
+  await p.click('#kpiKalanBtn');
+  const sonra = await satir(noksanKod);
+  kontrol('onaylanan tutanak puana girer', sonra.puan > once.puan && /1 noksan/.test(sonra.neden) && !/noksan/.test(once.neden), [once.puan, sonra.puan]);
+  await p.click('#kpiKalanBtn');
+  await p.click('#kpiOrnekBtn');
+
+  // İşletme süzgeci ve hareket dökümü
+  const sakin = satirlar.find((r) => !sayi(r[3]) && sayi(r[1]))[0], hareketli = satirlar[0][0];
+  await p.selectOption('#kpiMuhim', sakin);
+  const s = await oku();
+  kontrol('işletme süzgeci', s.sube.length === 1 && s.sube[0][0] === sakin && s.ilk.length > 0, s.sube);
+  const kisi = await p.evaluate(() => [...document.querySelectorAll('#kpiIlk tr')].find((r) => !/Son hareket/.test(r.textContent) && /₺/.test(r.cells[4].textContent)).dataset.openKisi);
+  await p.selectOption('#kpiMuhim', '');
+  await p.click(`[data-kpi-sube="${hareketli}"]`);
+  kontrol('ayrılan ve giren dökümü', await p.evaluate((ad) => { const d = document.querySelector(`[data-kpi-sube="${ad}"]`).closest('tr').nextElementSibling; return !d.hidden && d.querySelectorAll('button').length > 0; }, hareketli));
+
+  // Kesin ayrılış tarihi tahminin yerine geçer
+  const ayrilan = async () => { const x = (await oku()).sube.find((r) => r[0] === sakin); return sayi(x[3]); };
+  const ilkAyrilan = await ayrilan();
+  const tarih = async (d) => {
+    await git(p, 'veznedarlar');
+    await p.fill('#vezSearch', kisi);
+    await p.locator(`[data-edit-vez="${kisi}"]`).first().click();
+    await p.fill('#vmCikis', d);
+    await p.click('#veznedarForm button[type="submit"]');
+    await git(p, 'kpi');
+  };
+  await tarih('2026-12-01');
+  kontrol('girilen ayrılış tarihi sayılır', (await ayrilan()) === ilkAyrilan + 1, [ilkAyrilan, await ayrilan()]);
+  await p.reload();
+  await git(p, 'kpi');
+  kontrol('ayrılış tarihi kalıcı', (await ayrilan()) === ilkAyrilan + 1);
+  await tarih('');
+  kontrol('tarih silinince tahmine döner', (await ayrilan()) === ilkAyrilan);
+  await p.click('#datePrevBtn');
+  kontrol('gün değişince dönem değişir', / – 22\.12\.2026$/.test(await p.textContent('#kpiDonem')), await p.textContent('#kpiDonem'));
+  await p.locator('#kpiIlk tr').first().click();
+  kontrol('satır ekstreyi açar', (await p.evaluate(() => location.hash)) === '#kisi');
+  kontrol('KPI hatasız', p.hatalar.length === 0, p.hatalar);
+  await p.context().close();
+}
+
 (async () => {
   const b = await chromium.launch();
-  const isler = { veriEsitligi, genelBakis, pano, gorunumVeOturum, salOkunur, telefon };
+  const isler = { veriEsitligi, genelBakis, kpi, pano, gorunumVeOturum, salOkunur, telefon };
   await Promise.all(Object.entries(isler).map(([ad, f]) => f(b).catch((e) => kalan.push(`${ad} çöktü: ${e.message.split('\n').slice(0, 3).join(' ')}`))));
   await b.close();
   kalan.forEach((k) => console.log('✗', k));

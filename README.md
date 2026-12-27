@@ -170,14 +170,16 @@ Bunlar, bayrağın kendisinin değil, denetçi incelemesinin karar verdiğini g�
 
 ## 9. Vezne paneli görünüm katmanı (`vezne_paneli/`)
 
-Tek dosyalık vezne takip panelinin v2.9 sürümüne v3.0 "Cam & Ada" tasarımını uygular. Hesaplama koduna dokunmaz.
+Tek dosyalık vezne takip panelinin v2.9 sürümüne v3.0 "Cam & Ada" tasarımını ve v3.1 KPI & Risk Karnesi sayfasını uygular. Mevcut hesaplama koduna dokunmaz.
+
+KPI sayfası turnover, tahsilat, iptal talebi, kasa noksan/fazla tutanağı ve suistimal göstergelerini birleştirir. Puan eşiklerinin tamamı `kpi.js` başındaki `KPI` nesnesindedir; sayfadaki yöntem açıklaması aynı nesneden üretilir.
 
 ```bash
-python vezne_paneli/derle.py Vezne_Yonetim_Paneli_v2.9.html Vezne_Yonetim_Paneli_v3.0.html
+python vezne_paneli/derle.py Vezne_Yonetim_Paneli_v2.9.html Vezne_Yonetim_Paneli_v3.1.html
 ```
 
 ```bash
-node vezne_paneli/dogrula.js Vezne_Yonetim_Paneli_v2.9.html Vezne_Yonetim_Paneli_v3.0.html
+node vezne_paneli/dogrula.js Vezne_Yonetim_Paneli_v2.9.html Vezne_Yonetim_Paneli_v3.1.html
 ```
 
 `dogrula.js` (Playwright gerekir) iki sürümün tüm ekranlarını karşılaştırır ve yeni etkileşimleri dener. Panel HTML dosyaları gerçek personel ve tahsilat verisi taşıdığı için `.gitignore` ile dışarıda tutulur.
@@ -199,8 +201,9 @@ src/
   testler.py         test kütüphanesi (tek kaynak)
   ortak.py           VKN/TCKN/IBAN algoritmaları, normalizasyon
 vezne_paneli/
-  derle.py           v2.9 HTML → v3.0 HTML
+  derle.py           v2.9 HTML → v3.1 HTML
   tasarim.css/.js    görünüm ve etkileşim katmanı
+  kpi.html/.css/.js  KPI & Risk Karnesi sayfası
   dogrula.js         sürüm karşılaştırma ve etkileşim testi
 veri/                ERP verisi (CSV) + gercek_anomaliler.csv
 dis_veri/            kazınan dış veri + yedek/

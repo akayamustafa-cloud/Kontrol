@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""VeznePro v2.9 HTML dosyasına v3.0 "Cam & Ada" görünüm katmanını uygular.
+"""VeznePro v2.9 HTML dosyasına v3.0 "Cam & Ada" görünümünü ve v3.1 KPI & Risk Karnesi'ni uygular.
 
 Kullanım:  python vezne_paneli/derle.py Vezne_Yonetim_Paneli_v2.9.html [cikti.html]
 
@@ -15,6 +15,10 @@ KLASOR = Path(__file__).resolve().parent
 
 class YamaHatasi(SystemExit):
     pass
+
+
+def oku(ad):
+    return (KLASOR / ad).read_text(encoding="utf-8")
 
 
 def tek(metin, eski, yeni, ad):
@@ -136,7 +140,8 @@ ADA = """<div class="toast-bar" id="toastBar" role="status" aria-live="polite">
 
   """
 
-SURUM_NOTU = """<div>• <strong>v3.0</strong> — Cam &amp; Ada tasarımı: 10 duvar kâğıdı, 6 vurgu rengi, cam seviyesi ve otomatik tema (Görünüm kartı); ikon rayına daralan yüzen menü; bildirimler ve oturum kapanış sayacı için dinamik ada; Genel Bakış'ta mutabakat halkaları ve 24 günlük nakit çubukları; panoda yaylı sürükleme, Esc ile iptal ve "→" ile ilerletme</div>
+SURUM_NOTU = """<div>• <strong>v3.1</strong> — KPI &amp; Risk Karnesi: turnover, nakit ve kredi kartı, iptal talepleri, kasa noksan/fazla tutanakları ve suistimal göstergeleri tek sayfada; dikkat edilecek 10 personel, kalanlar göster/gizle; dört sayfalı birleşik Excel; veznedar kartına İşe Giriş ve Ayrılış tarihi</div>
+                <div>• <strong>v3.0</strong> — Cam &amp; Ada tasarımı: 10 duvar kâğıdı, 6 vurgu rengi, cam seviyesi ve otomatik tema (Görünüm kartı); ikon rayına daralan yüzen menü; bildirimler ve oturum kapanış sayacı için dinamik ada; Genel Bakış'ta mutabakat halkaları ve 24 günlük nakit çubukları; panoda yaylı sürükleme, Esc ile iptal ve "→" ile ilerletme</div>
                 """
 
 
@@ -146,14 +151,14 @@ def yama(h):
     stil = h[i:j]
     stil = re.sub(r"rgba\((?:59, 130, 246|37, 99, 235),", "rgba(var(--vurgu-rgb),", stil)
     stil = stil.replace("#60a5fa", "var(--vurgu-yazi)")
-    h = h[:i] + stil + (KLASOR / "tasarim.css").read_text(encoding="utf-8") + h[j:]
+    h = h[:i] + stil + oku("tasarim.css") + oku("kpi.css") + h[j:]
 
     # --- Sürüm ---
-    h = tek(h, "<title>VeznePro v2.9", "<title>VeznePro v3.0", "title")
-    h = tek(h, "const APP_VERSION = 'v2.9';", "const APP_VERSION = 'v3.0';", "APP_VERSION")
+    h = tek(h, "<title>VeznePro v2.9", "<title>VeznePro v3.1", "title")
+    h = tek(h, "const APP_VERSION = 'v2.9';", "const APP_VERSION = 'v3.1';", "APP_VERSION")
     for kimlik in ("authVersionTag", "appVersionTag"):
-        h = re.sub(rf'(id="{kimlik}"[^>]*>)v2\.9<', r"\1v3.0<", h, count=1)
-    h = tek(h, "Sürüm Geçmişi (Aktif: v2.9)", "Sürüm Geçmişi (Aktif: v3.0)", "sürüm başlığı")
+        h = re.sub(rf'(id="{kimlik}"[^>]*>)v2\.9<', r"\1v3.1<", h, count=1)
+    h = tek(h, "Sürüm Geçmişi (Aktif: v2.9)", "Sürüm Geçmişi (Aktif: v3.1)", "sürüm başlığı")
     h = tek(h, "<div>• <strong>v2.9</strong>", SURUM_NOTU + "<div>• <strong>v2.9</strong>", "sürüm notu")
 
     # --- Kenar menü ---
@@ -194,8 +199,8 @@ def yama(h):
     for ad in ("showToast", "applyTheme", "bindKanbanPointerDnD"):
         h = fonksiyon_sil(h, ad)
     h = tek(h, "  // ======================== BOOT ========================",
-            (KLASOR / "tasarim.js").read_text(encoding="utf-8") + "  // ======================== BOOT ========================", "katman")
-    h = tek(h, "    wireEvents();\n    renderUserCard();", "    wireEvents();\n    kabukKur();\n    renderUserCard();", "startApp")
+            oku("tasarim.js") + oku("kpi.js") + "  // ======================== BOOT ========================", "katman")
+    h = tek(h, "    wireEvents();\n    renderUserCard();", "    wireEvents();\n    kabukKur();\n    kpiKur();\n    renderUserCard();", "startApp")
     h = tek(h, "      else n.removeAttribute('aria-current');\n    });",
             "      else n.removeAttribute('aria-current');\n    });\n    kaydiriciyiGuncelle();\n    ipucuGizle();", "switchView")
     h = tek(h, "state.settings.theme = state.settings.theme === 'light' ? 'dark' : 'light';",
@@ -239,14 +244,74 @@ def yama(h):
     h = tek(h, "x.nakit > 0 ? '#60a5fa'", "x.nakit > 0 ? 'var(--nakit-yazi)'", "nakit rengi")
     h = tek(h, "x.kk > 0 ? '#fbbf24'", "x.kk > 0 ? 'var(--kk-yazi)'", "kk rengi")
     h = h.replace("color:#60a5fa;", "color:var(--vurgu-yazi);")
-    return h
+    return kpi_yama(h)
+
+
+def kpi_yama(h):
+    """KPI & Risk Karnesi sayfası ve veznedar kartındaki giriş/ayrılış tarihleri."""
+    # --- Sayfa kaydı ---
+    h = tek(h, "    'dashboard', 'mutabakat', 'kisi', 'raporlar',", "    'dashboard', 'kpi', 'mutabakat', 'kisi', 'raporlar',", "VALID_VIEWS")
+    h = tek(h, "new Set(['dashboard', 'mutabakat',", "new Set(['dashboard', 'kpi', 'mutabakat',", "DATE_VIEWS")
+    h = tek(h, "    dashboard: 'Genel Bakış',\n", "    dashboard: 'Genel Bakış',\n    kpi: 'KPI & Risk Karnesi',\n", "kısa ad")
+    h = tek(h, "      mutabakat: ['Vezne Mutabakat Ekranı',",
+            "      kpi: ['KPI & Risk Karnesi', `${fmtDateLongTr(recon.date)} · Turnover, tahsilat, iptal, noksan/fazla ve suistimal bir arada`],\n      mutabakat: ['Vezne Mutabakat Ekranı',", "başlık")
+    h = tek(h, "    else if (ui.view === 'mutabakat') renderMutabakat(recon);",
+            "    else if (ui.view === 'kpi') renderKpiView(recon);\n    else if (ui.view === 'mutabakat') renderMutabakat(recon);", "renderAll")
+    h = tek(h, "    dashDistMode: 'all',\n", "    dashDistMode: 'all',\n    kpiMuhim: '',\n    kpiTumu: false,\n    kpiAcik: '',\n", "ui durumu")
+    h = tek(h, """            Genel Bakış
+          </button>
+""", """            Genel Bakış
+          </button>
+          <button class="nav-item" data-view="kpi" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4.5 18a9 9 0 1 1 15 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14.500" r="1.500"/></svg>
+            KPI &amp; Risk Karnesi
+          </button>
+""", "menü")
+    h = tek(h, "        <!-- ==================== VIEW 2: MUTABAKAT EKRANI ==================== -->\n",
+            oku("kpi.html") + "        <!-- ==================== VIEW 2: MUTABAKAT EKRANI ==================== -->\n", "sayfa")
+
+    # --- Veznedar kartı: kesin giriş / ayrılış tarihi ---
+    h = tek(h, """            <div class="form-group full">
+              <label>Açıklama / Not</label>
+              <input class="input" id="vmNote\"""", """            <div class="form-group">
+              <label for="vmGiris">İşe Giriş Tarihi</label>
+              <input class="input" id="vmGiris" type="date" />
+            </div>
+            <div class="form-group">
+              <label for="vmCikis">Ayrılış Tarihi</label>
+              <input class="input" id="vmCikis" type="date" />
+            </div>
+            <div class="form-group full">
+              <label>Açıklama / Not</label>
+              <input class="input" id="vmNote\"""", "tarih alanları")
+    h = tek(h, "      document.getElementById('vmNote').value = c.note || '';\n",
+            "      document.getElementById('vmNote').value = c.note || '';\n      document.getElementById('vmGiris').value = c.girisTarihi || '';\n      document.getElementById('vmCikis').value = c.cikisTarihi || '';\n", "kart doldurma")
+    h = tek(h, "      document.getElementById('vmNote').value = (pf && pf.hint)",
+            "      document.getElementById('vmGiris').value = '';\n      document.getElementById('vmCikis').value = '';\n      document.getElementById('vmNote').value = (pf && pf.hint)", "kart temizleme")
+    h = tek(h, """      showToast('Kullanıcı Kodu ve Adı Soyadı alanları zorunludur.');
+      return;
+    }
+""", """      showToast('Kullanıcı Kodu ve Adı Soyadı alanları zorunludur.');
+      return;
+    }
+    const girisTarihi = document.getElementById('vmGiris').value || '';
+    const cikisTarihi = document.getElementById('vmCikis').value || '';
+    if (girisTarihi && cikisTarihi && cikisTarihi < girisTarihi) {
+      showToast('UYARI: Ayrılış tarihi işe giriş tarihinden önce olamaz.');
+      return;
+    }
+""", "kart doğrulama")
+    alanlar = "{ code, name, dept, muhim, devir, devirDate, status, attendance, attendanceNote, note }"
+    if h.count(alanlar) != 2:
+        raise YamaHatasi(f"[kart kaydı] {h.count(alanlar)} kez bulundu, 2 bekleniyordu.")
+    return h.replace(alanlar, alanlar.replace("note }", "note, girisTarihi, cikisTarihi }"))
 
 
 def main():
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
     kaynak = Path(sys.argv[1])
-    cikti = Path(sys.argv[2]) if len(sys.argv) > 2 else kaynak.with_name("Vezne_Yonetim_Paneli_v3.0.html")
+    cikti = Path(sys.argv[2]) if len(sys.argv) > 2 else kaynak.with_name("Vezne_Yonetim_Paneli_v3.1.html")
     if cikti.resolve() == kaynak.resolve():
         raise SystemExit("Çıktı, kaynağın üzerine yazılamaz.")
     sonuc = yama(kaynak.read_text(encoding="utf-8"))

@@ -1,0 +1,68 @@
+        <!-- ==================== KPI & RİSK KARNESİ (v3.1) ==================== -->
+        <section class="view-panel" id="view-kpi">
+          <div class="toolbar">
+            <select class="select" id="kpiMuhim" aria-label="İşletme"></select>
+            <span class="kpi-donem num" id="kpiDonem"></span>
+            <button class="btn btn-glass" id="kpiExcelBtn" type="button" style="margin-left:auto;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Birleşik Rapor (.xlsx)
+            </button>
+          </div>
+          <div class="kpi-kareler" id="kpiKareler"></div>
+          <div id="kpiOrnek"></div>
+
+          <div class="card table-card kpi-blok">
+            <div class="kpi-baslik">
+              <div>
+                <h3 class="card-title" id="kpiListeBaslik">Dikkat Edilecek 10 Personel</h3>
+                <p class="card-subtitle">Puan inceleme önceliğidir, suistimal kanıtı değildir · ekstre için satıra tıklayın</p>
+              </div>
+              <div class="kpi-lejant" id="kpiLejant"></div>
+            </div>
+            <div class="table-scroll" id="kpiListeKutu">
+              <table class="data-table kpi-tablo">
+                <thead>
+                  <tr>
+                    <th>#</th><th>Personel</th><th>Puan</th><th>Neden listede</th>
+                    <th class="right">Nakit</th><th class="right">Kredi Kartı</th>
+                    <th class="right">İptal Talebi</th><th class="right">Noksan</th><th class="right">Fazla</th><th class="right">Suistimal</th>
+                  </tr>
+                </thead>
+                <tbody id="kpiIlk"></tbody>
+                <tbody id="kpiKalan" hidden></tbody>
+              </table>
+            </div>
+            <div class="kpi-dipnot" id="kpiVeriNotu"></div>
+            <div class="kpi-alt">
+              <button class="btn btn-subtle" id="kpiKalanBtn" type="button" aria-controls="kpiKalan" aria-expanded="false"></button>
+            </div>
+          </div>
+
+          <div class="card table-card kpi-blok">
+            <div class="kpi-baslik">
+              <div>
+                <h3 class="card-title">İşletme Karnesi</h3>
+                <p class="card-subtitle" id="kpiSubeAlt"></p>
+              </div>
+            </div>
+            <div class="table-scroll" style="max-height:none;min-height:0;">
+              <table class="data-table kpi-tablo">
+                <thead>
+                  <tr>
+                    <th>İşletme / MUHİM</th><th class="right">Kadro</th><th class="right">Giren</th><th class="right">Ayrılan</th><th>Turnover</th>
+                    <th class="right">Nakit</th><th class="right">Kredi Kartı</th><th class="right">İptal Talebi</th>
+                    <th class="right">Noksan</th><th class="right">Fazla</th><th class="right">Suistimal</th><th class="right">Yüksek / Orta</th>
+                  </tr>
+                </thead>
+                <tbody id="kpiSube"></tbody>
+              </table>
+            </div>
+            <div class="kpi-dipnot" id="kpiDipnot"></div>
+          </div>
+
+          <details class="card kpi-yontem">
+            <summary>Puan ve turnover nasıl hesaplanıyor?</summary>
+            <div id="kpiYontem"></div>
+          </details>
+        </section>
+

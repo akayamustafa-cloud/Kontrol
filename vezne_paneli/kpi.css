@@ -1,0 +1,64 @@
+
+/* ==========================================================================
+   v3.1 — KPI & RİSK KARNESİ
+   ========================================================================== */
+.topbar-sub .live-dot { flex-shrink: 0; }
+.kpi-donem { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.kpi-kareler { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 11px; margin-bottom: 12px; }
+.kpi-kare { display: block; text-align: left; font-family: inherit; color: var(--text-primary); cursor: pointer; padding: 12px 14px; }
+.kpi-kare span { display: block; font-size: 11.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi-kare strong { display: block; margin: 5px 0 4px; font-size: 21px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; }
+.kpi-kare:hover { background-color: var(--bg-card-hover); }
+.kpi-blok { margin-bottom: 12px; }
+#kpiOrnek .alert-banner { flex-wrap: nowrap; margin-bottom: 12px; line-height: 1.5; background-color: rgba(var(--cam-rgb), 0.82); background-image: linear-gradient(var(--amber-soft), var(--amber-soft)); }
+#kpiOrnek .btn { flex-shrink: 0; color: var(--text-primary); }
+.kpi-baslik { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px 18px; flex-wrap: wrap; padding: 13px 15px 11px; }
+.kpi-lejant { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--text-secondary); }
+.kpi-lejant i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
+#kpiListeKutu { max-height: none; min-height: 0; }
+#kpiListeKutu.acik { max-height: 72vh; }
+table.kpi-tablo tbody td { padding: 7px 8px; }
+table.kpi-tablo thead th { padding-left: 8px; padding-right: 8px; }
+table.kpi-tablo th:first-child, table.kpi-tablo td:first-child { padding-left: 15px; }
+table.kpi-tablo th:last-child, table.kpi-tablo td:last-child { padding-right: 15px; }
+table.kpi-tablo tbody tr:last-child { border-bottom: 1px solid var(--border); }
+table.kpi-tablo .bos { color: var(--text-muted); }
+table.kpi-tablo td small { display: block; font-size: 10.5px; color: var(--text-muted); }
+.kpi-sira { width: 34px; color: var(--text-muted); font-weight: 600; }
+.kpi-puan { display: flex; align-items: center; gap: 9px; }
+.kpi-puan b { width: 22px; font-size: 14px; font-weight: 700; text-align: right; }
+.kpi-puan > span { width: 78px; }
+.kpi-cubuk { display: flex; gap: 2px; height: 7px; margin-bottom: 4px; border-radius: 4px; background: var(--bg-pill); overflow: hidden; }
+.kpi-cubuk i { display: block; min-width: 2px; }
+.kpi-puan em { display: block; font-style: normal; font-size: 10.5px; font-weight: 600; line-height: 1; color: var(--text-secondary); }
+.kpi-neden { font-size: 11.5px; line-height: 1.5; color: var(--text-secondary); white-space: nowrap; }
+.kpi-dipnot:empty { display: none; }
+.kpi-alt { display: flex; justify-content: center; padding: 11px; }
+.kpi-alt .btn { min-width: 230px; }
+.kpi-dipnot { padding: 11px 15px 13px; font-size: 11.5px; line-height: 1.5; color: var(--text-secondary); }
+.kpi-oran { display: flex; align-items: center; gap: 9px; }
+.kpi-oran > i { flex: none; display: block; width: 74px; height: 6px; border-radius: 4px; background: var(--bg-pill); overflow: hidden; }
+.kpi-oran > i > i { display: block; height: 100%; border-radius: 4px; background: var(--vurgu-acik); }
+.kpi-oran b { font-weight: 600; }
+.kpi-ac { display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.kpi-ac svg { width: 11px; height: 11px; color: var(--text-muted); transition: transform 0.2s var(--yay); }
+.kpi-ac[aria-expanded="true"] svg { transform: rotate(90deg); }
+table.kpi-tablo tr.kpi-detay td { white-space: normal; padding: 4px 15px 13px 28px; }
+.kpi-hareket { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 26px; font-size: 12px; }
+.kpi-hareket h4 { margin: 0 0 5px; font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
+.kpi-hareket button { display: block; padding: 3px 0; border: 0; background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.kpi-hareket button:hover { color: var(--vurgu-yazi); }
+.kpi-hareket button span { color: var(--text-muted); }
+.kpi-yontem summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.kpi-yontem > div { margin-top: 10px; font-size: 12px; line-height: 1.6; color: var(--text-secondary); max-width: 92ch; }
+.kpi-yontem p { margin: 0 0 8px; }
+.kpi-yontem table { border-collapse: collapse; margin: 8px 0 12px; }
+.kpi-yontem td { padding: 4px 16px 4px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+.kpi-yontem td:last-child { font-weight: 600; color: var(--text-primary); white-space: nowrap; }
+@media (max-width: 1180px) { .kpi-kareler { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  #kpiOrnek .alert-banner { flex-wrap: wrap; }
+  .kpi-kareler { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-hareket { grid-template-columns: 1fr; }
+  #view-kpi .toolbar .btn { margin-left: 0 !important; }
+}
