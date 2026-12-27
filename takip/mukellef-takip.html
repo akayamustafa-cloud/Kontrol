@@ -94,6 +94,8 @@ button.cip:hover{border-color:var(--cob)}
 .esatir{display:grid;grid-template-columns:minmax(0,1fr) 150px 150px;gap:8px 12px;align-items:end;padding:14px 0;border-bottom:1px solid var(--ciz)}.esatir b{font-size:17px;font-weight:600}.esatir small{display:block;color:var(--mut);font-size:13px}.esatir label{display:grid;gap:4px;font-size:13px;color:var(--mut)}.esatir select{height:44px;border:1px solid var(--ciz);border-radius:8px;background:var(--ust);padding:0 10px;font-size:16px;color:var(--ink);width:100%}
 #yan h3{margin-bottom:10px}.form>.dolu{align-self:end}
 #sec>small{color:var(--mut);font-size:13px;padding:6px 10px 0}.tekler{display:grid;grid-template-columns:1fr 1fr}
+.takvim{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:34px 36px;margin-top:26px;align-items:start}.takvim h3{font-size:20px;padding-bottom:8px;border-bottom:2px solid var(--ink)}.tatil{font-size:13px;color:light-dark(#b3310a,#ff9670);padding-top:8px}
+.takvim li{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--ciz);align-items:baseline}.takvim .tg{font-size:13px;color:var(--mut)}.takvim .tg b{font-size:18px;font-weight:600;color:var(--ink)}.takvim .ad{font-weight:500;text-decoration:underline;text-decoration-color:var(--ciz);text-underline-offset:3px}.takvim small{display:block;font-size:13px;color:var(--mut)}.takvim .ts{font-size:13px;color:var(--mut)}.takvim .genel{color:var(--mut)}
 /* süzgeç */
 .suz{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
 .suz input[type=search]{flex:1 1 220px}
@@ -168,7 +170,7 @@ svg{display:block;width:100%;height:300px;overflow:visible}svg text{fill:var(--m
  .form{grid-template-columns:minmax(0,1fr)}.turs{grid-template-columns:minmax(0,1fr)}.turs small{grid-column:1}.uyari ul{padding-left:0}
  .isi{grid-template-columns:52px repeat(var(--g),minmax(0,1fr));gap:1px}
 }
-@media print{.serit nav,.menu,.suz,#bilgi,#yan,.perde{display:none!important}.serit{position:static;background:none;color:#000}.serit select{background:none;color:#000;border:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}.kalanlar{grid-template-columns:repeat(3,1fr)}body{font-size:11px}}
+@media print{.takvim{grid-template-columns:repeat(3,1fr);gap:16px}.takvim article{break-inside:avoid}.serit nav,.menu,.suz,#bilgi,#yan,.perde{display:none!important}.serit{position:static;background:none;color:#000}.serit select{background:none;color:#000;border:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}.kalanlar{grid-template-columns:repeat(3,1fr)}body{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .gecmis .cip{padding:3px 6px;gap:5px}#yan .gecmis td,#yan .gecmis th{padding-right:5px}
@@ -362,10 +364,22 @@ const gvAyi = donem => [1, 2, 3, 4, 7, 10].includes(+donem.slice(5));
 function gvAdi(donem) { const ay = +donem.slice(5); const y = donem.slice(0, 4) - (ay < 4); return ay === 2 ? 'Gelir vergisi ' + y : ay === 3 ? 'Kurumlar vergisi ' + y : `Geçici vergi ${gecDonem(donem)}. dönem ${y}`; }
 /* 1, 4, 7, 10. ay sayfalarında verilen geçici verginin dönem numarası: Nisan sayfası 1. dönem, Ocak sayfası önceki yılın 4. dönemi */
 const gecDonem = donem => ({ 4: 1, 7: 2, 10: 3, 1: 4 })[+donem.slice(5)];
+/* Resmî tatiller. 2027'ye kadar olan dinî bayramlar Diyanet takviminden, 2028 ve sonrası ay hesabından. Yarım günlük arifeler süreyi uzatmaz. */
+const TATIL = [['01-01', 'Yılbaşı'], ['04-23', 'Ulusal Egemenlik ve Çocuk Bayramı'], ['05-01', 'Emek ve Dayanışma Günü'], ['05-19', 'Gençlik ve Spor Bayramı'], ['07-15', 'Demokrasi ve Millî Birlik Günü'], ['08-30', 'Zafer Bayramı'], ['10-29', 'Cumhuriyet Bayramı']];
+const BAYRAM = [['2025-03-30', '2025-04-01', 'Ramazan Bayramı'], ['2025-06-06', '2025-06-09', 'Kurban Bayramı'], ['2026-03-20', '2026-03-22', 'Ramazan Bayramı'], ['2026-05-27', '2026-05-30', 'Kurban Bayramı'], ['2027-03-09', '2027-03-11', 'Ramazan Bayramı'], ['2027-05-16', '2027-05-19', 'Kurban Bayramı'], ['2028-02-26', '2028-02-28', 'Ramazan Bayramı'], ['2028-05-05', '2028-05-08', 'Kurban Bayramı'], ['2029-02-14', '2029-02-16', 'Ramazan Bayramı'], ['2029-04-24', '2029-04-27', 'Kurban Bayramı']];
+const tatilAdi = d => { const i = yerelIso(d); return BAYRAM.find(b => i >= b[0] && i <= b[1])?.[2] || TATIL.find(t => i.endsWith(t[0]))?.[1] || ''; };
+const tatilMi = d => d.getDay() % 6 === 0 || !!tatilAdi(d);
+/* Son gün tatile gelirse ilk iş günü (VUK 18) */
+function isGununeKaydir(d) { const k = new Date(d); while (tatilMi(k)) k.setDate(k.getDate() + 1); return k; }
+/* Tatil dikkate alınmadan yasal gün. sgk ve gekap: izleyen ayın son günü */
+function yasalGun(tur, donem) {
+  const [y, m] = donem.split('-').map(Number), g = { otv: 15, kdv2: 25, muh: 26, konaklama: 26, damga: 26, kdv1: 28, gekap: new Date(y, m + 1, 0).getDate(), sgk: new Date(y, m + 1, 0).getDate(), gv: m === 2 ? 31 : m === 3 ? 30 : 17 }[tur];
+  return g ? new Date(y, m, g) : null;
+}
 function sonGunHesap(tur, donem) {
-  const [y, m] = donem.split('-').map(Number), g = { gekap: new Date(y, m + 1, 0).getDate(), kdv1: 28, kdv2: 25, muh: 26, gv: m === 2 ? 31 : m === 3 ? 30 : 17 }[tur]; if (!g) return '';
-  const d = new Date(y, m, g); while (d.getDay() % 6 === 0) d.setDate(d.getDate() + 1);
-  return yerelIso(d);
+  const d = yasalGun(tur, donem); if (!d) return '';
+  /* Mali tatil (1-20 Temmuz): bu günlerde biten beyan süresi tatilden sonraki 7. güne uzar */
+  return yerelIso(isGununeKaydir(d.getMonth() === 6 && d.getDate() <= 20 ? new Date(d.getFullYear(), 6, 27) : d));
 }
 const yerelIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 /* "K,M", "K1K2M", "+" gibi bildirim işaretlerinden hangi beyannamelerin bildirildiği */
@@ -538,7 +552,7 @@ const bugun = () => { const d = new Date(); return new Date(d.getFullYear(), d.g
 const gunNesne = i => { const [y, m, g] = i.split('-').map(Number); return new Date(y, m - 1, g); };
 const farkGun = i => Math.round((gunNesne(i) - bugun()) / 864e5);
 const gunYazi = f => f < 0 ? 'süresi geçti' : f === 0 ? 'bugün' : f === 1 ? 'yarın' : f + ' gün sonra';
-const isGunu = i => { let n = 0; for (const d = bugun(), s = gunNesne(i); d <= s; d.setDate(d.getDate() + 1)) if (d.getDay() % 6) n++; return n; };
+const isGunu = i => { let n = 0; for (const d = bugun(), s = gunNesne(i); d <= s; d.setDate(d.getDate() + 1)) if (!tatilMi(d)) n++; return n; };
 const kisaTarih = i => { const g = gunNesne(i); return `${g.getDate()} ${AYLAR[g.getMonth()]}${g.getFullYear() !== bugun().getFullYear() ? ' ' + g.getFullYear() : ''} ${g.toLocaleDateString('tr', { weekday: 'long' })}`; };
 
 /* ================= Parçalar ================= */
@@ -563,9 +577,9 @@ const yilAyi = d => /-0[23]$/.test(d), listede = (s, d) => s.takip || (yilAyi(d)
 /* ================= Özet ================= */
 function ozet(d) {
   const gelecek = d > simdi(), l = takiptekiler(d), n = dagilim(l), kalan = n.bekliyor + n.islemde + n.hazir, E = ekipler(d), en = Math.max(...E.map(e => e[1].length), 1);
-  const T = TUR.flatMap(([t]) => t === 'muh' ? [[t, s => s.a, 'aylık'], [t, s => !s.a, '3 aylık']] : [[t, () => true, '']]).map(([t, f, ek]) => { const h = (t === 'gv' ? satirlar(d).filter(s => listede(s, d)) : l).filter(s => f(s) && s.st[t] && s.st[t] !== 'yok'), v = h.filter(s => s.st[t] === 'verildi').length; return { t, ad: turAdi(t, d) + (ek ? ', ' + ek : ''), top: h.length, kal: h.length - v, son: sonGun(t, d) }; }).filter(x => x.top);
+  const T = TUR.flatMap(([t]) => t === 'diger' ? [[t, s => s.dt === 'ÖTV', 'ÖTV', 'otv'], [t, s => s.dt === 'KONAKLAMA', 'Konaklama vergisi', 'konaklama'], [t, s => !s.dt, '']] : t === 'muh' ? [[t, s => s.a, 'aylık'], [t, s => !s.a, '3 aylık']] : [[t, () => true, '']]).map(([t, f, ek, gt]) => { const h = (t === 'gv' ? satirlar(d).filter(s => listede(s, d)) : l).filter(s => f(s) && s.st[t] && s.st[t] !== 'yok'), v = h.filter(s => s.st[t] === 'verildi').length; return { t: gt || t, ad: gt ? ek : turAdi(t, d) + (ek ? ', ' + ek : ''), top: h.length, kal: h.length - v, son: sonGun(gt || t, d) }; }).filter(x => x.top);
   const yakin = T.filter(x => x.kal && x.son).sort((a, b) => a.son.localeCompare(b.son))[0], by = topla(l, s => s.ver.length), bt = by + topla(l, s => s.acik.length);
-  const bas = kalan ? `${donemAdi(d, false)} döneminde ${kalan} dosya ${gelecek ? 'verilecek' : 'kaldı'}${yakin ? `, ${turAdi(yakin.t, d)} için ${farkGun(yakin.son) < 0 ? 'süre geçti' : 'son gün ' + gunYazi(farkGun(yakin.son))}` : ''}` : `${donemAdi(d, false)} döneminde bütün dosyalar bitti`;
+  const bas = kalan ? `${donemAdi(d, false)} döneminde ${kalan} dosya ${gelecek ? 'verilecek' : 'kaldı'}${yakin ? `, ${yakin.ad.split(',')[0]} için ${farkGun(yakin.son) < 0 ? 'süre geçti' : 'son gün ' + gunYazi(farkGun(yakin.son))}` : ''}` : `${donemAdi(d, false)} döneminde bütün dosyalar bitti`;
   const isler = E.map(([a, x]) => [a, x.filter(s => s.acik.length).sort((p, q) => SIRA.indexOf(q.durum) - SIRA.indexOf(p.durum) || p.n.localeCompare(q.n, 'tr'))]).filter(x => x[1].length);
   return `<section class="bant"><div class="ic ust"><div><h1>${kacis(bas)}</h1>
    <p class="ozet"><span><b>${l.length}</b> dosya</span><span><b>${n.verildi}</b> bitti</span><span><b>${kalan}</b> kaldı</span>${n.yok ? `<span><b>${n.yok}</b> dosyanın bu dönem işi yok</span>` : ''}<span><b>${by}</b> / ${bt} beyanname verildi</span></p>
@@ -605,20 +619,23 @@ function gunSatir(ad, tarihler, x, alt = '') {
 /* E-defter yükleme günleri. Aylık yükleyen 4 ay sonra, 3 aylık yükleyen haziran, eylül ve aralıkta yükler; aralık ayı ve son çeyrek, yıllık beyannameyi izleyen aydadır.
    Gelir vergisi mükellefi ayın 10'una, kurumlar vergisi mükellefi 14'üne kadar yükler. Anahtar: ed-(A|3)-yıl-ay-(g|k) */
 const defterAnahtar = (aylik, y, ay, sirket) => `ed-${aylik ? 'A' : '3'}-${y}-${ay}-${sirket ? 'k' : 'g'}`;
-function defterSonGun(t) {
+function defterSonGun(t, ham) {
   const [, tip, y, a, k] = t.split('-'), son = tip === 'A' ? +a : +a + 2, kv = k === 'k', d = new Date(+y, son === 11 ? (kv ? 16 : 15) : tip === 'A' ? son + 4 : son + 3, kv ? 14 : 10);
-  while (d.getDay() % 6 === 0) d.setDate(d.getDate() + 1); return yerelIso(d);
+  return yerelIso(ham ? d : isGununeKaydir(d));
 }
 /* Seçili dönemin beyannameleriyle aynı takvim ayında dolan e-defter süreleri */
-function defterGunleri(d) {
+function defterSureleri(d) {
   const ay = ayKaydir(d, 1), cikti = [];
   for (const y of [+ay.slice(0, 4) - 1, +ay.slice(0, 4)]) { if (!defYillari().includes(y)) continue; const l = defterler(y).filter(x => !x.g);
-    for (const aylik of [false, true]) for (let a = 0; a < 12; a += aylik ? 1 : 3) {
-      const kim = [false, true].filter(k => defterSonGun(defterAnahtar(aylik, y, a, k)).startsWith(ay)); if (!kim.length) continue;
-      const v = l.filter(x => !!x.a === aylik && kim.includes(!!x.sirket)).map(x => [!!x.sirket, defterDurumu(x.m.slice(a, a + (aylik ? 1 : 3)))]).filter(m => m[1]); if (!v.length) continue;
-      const tr = kim.filter(k => v.some(m => m[0] === k)).map(k => { const t = defterAnahtar(aylik, y, a, k); return [tarihSec(t, d, 'E-defter'), sonGun(t, d), k ? 'Şirket' : 'Şahıs']; });
-      cikti.push({ son: tr[0][1], h: gunSatir(`E-defter, ${aylik ? AYLAR[a] : CEYREK[a / 3]} ${y}`, tr, { top: v.length, kal: v.filter(m => m[1] !== 'verildi').length }, aylik ? 'Aylık yükleyenler' : '3 aylık yükleyenler') }); } }
+    for (const aylik of [false, true]) for (let a = 0; a < 12; a += aylik ? 1 : 3) for (const k of [false, true]) {
+      const t = defterAnahtar(aylik, y, a, k); if (!defterSonGun(t).startsWith(ay)) continue;
+      const v = l.filter(x => !!x.a === aylik && !!x.sirket === k).map(x => defterDurumu(x.m.slice(a, a + (aylik ? 1 : 3)))).filter(Boolean);
+      cikti.push({ t, aylik, k, ad: `E-defter, ${aylik ? AYLAR[a] : CEYREK[a / 3]} ${y}`, son: sonGun(t, d), top: v.length, kal: v.filter(m => m !== 'verildi').length }); } }
   return cikti;
+}
+function defterGunleri(d) {
+  const m = new Map(); defterSureleri(d).filter(x => x.top).forEach(x => { const k = x.ad + x.aylik; m.has(k) ? m.get(k).push(x) : m.set(k, [x]); });
+  return [...m.values()].map(l => ({ son: l[0].son, h: gunSatir(l[0].ad, l.map(x => [tarihSec(x.t, d, x.ad), x.son, x.k ? 'Şirket' : 'Şahıs']), { top: topla(l, x => x.top), kal: topla(l, x => x.kal) }, l[0].aylik ? 'Aylık yükleyenler' : '3 aylık yükleyenler') }));
 }
 function uyarilar(d) {
   const l = takiptekiler(d), U = [], ekle = (b, a, x) => x.length && U.push([b, a, x]), D = gecenler(), i = D.includes(d) ? D.indexOf(d) : D.length;
@@ -666,7 +683,7 @@ const secenek = (l, v) => l.map(([a, b]) => `<option value="${kacis(a)}"${a === 
 function ekipSecenek(l) { const m = new Map(); l.forEach(s => m.set(s.ekipAdi, (m.get(s.ekipAdi) || 0) + 1)); return [['', 'Bütün ekipler'], ...[...m].map(([a, n]) => [a, `${a} (${n})`])]; }
 const DURUMSEC = [['', 'Bütün durumlar'], ['kalan', 'Kalanlar'], ['biten', 'Bitenler'], ['bildirim', 'Bildirilecekler'], ['yok', 'Bu dönem işi olmayan'], ['gekap', 'GEKAP mükellefleri'], ['hepsi', 'Kapananlar dahil hepsi']];
 function dosyalar(d) {
-  return `<section class="bant"><div class="ic"><div class="bas"><h2>Dosyalar, ${donemAdi(d)}</h2><span class="mut" id="adet"></span><button class="bosd sag" data-is="ekipler">Ekipleri düzenle</button><button class="bosd" data-is="yeni">Mükellef ekle</button></div>
+  return `<section class="bant"><div class="ic"><div class="bas"><h2>Dosyalar, ${donemAdi(d)}</h2><span class="mut">Beyan ayı ${donemAdi(ayKaydir(d, 1))}</span><span class="mut" id="adet"></span><button class="bosd sag" data-is="ekipler">Ekipleri düzenle</button><button class="bosd" data-is="yeni">Mükellef ekle</button></div>
   <div class="suz"><input type="search" id="q" data-g="q" placeholder="Mükellef ya da not ara" value="${kacis(G.q || '')}" aria-label="Ara">
   <select id="fe" data-g="ekip" aria-label="Ekip">${secenek(ekipSecenek(satirlar(d)), G.ekip)}</select>${tipSec('fk', 'tip', [['', 'Şirket ve şahıs'], ['sirket', 'Şirketler'], ['sahis', 'Şahıslar']])}
   <select id="ft" data-g="dtur" aria-label="Beyanname türü">${secenek([['', 'Bütün beyannameler'], ...ayTurleri(d).map(t => [t, turAdi(t, d)])], G.dtur)}</select>
@@ -678,7 +695,7 @@ function listeCiz(d) {
   const a = +d.slice(5), T = ayTurleri(d), ozel = { bildirim: (a, b) => (b.ver.some(t => !b.bil[t])) - (a.ver.some(t => !a.bil[t])) };
   /* Gelir ve kurumlar sütunları yalnızca kendi aylarında dolar: gelir Şubat, kurumlar Mart döneminde. */
   const K = [['kdv1', 'KDV 1', 'kdv1'], ['kdv2', 'KDV 2', 'kdv2'], ['muh', 'Muhtasar ve SGK', 'muh'], ...(a % 3 === 1 ? [['gec', 'Geçici vergi', 'gv', `${gecDonem(d)}. dönem ${yilGoster(d)}`]] : []), ...(a % 3 === 0 ? [['gekap', 'GEKAP', 'gekap', CEYREK[a / 3 - 1]]] : []), ['gelir', 'Gelir vergisi', a === 2 ? 'gv' : '', a === 2 ? d.slice(0, 4) - 1 + ' yılı' : ''], ['kurumlar', 'Kurumlar vergisi', a === 3 ? 'gv' : '', a === 3 ? d.slice(0, 4) - 1 + ' yılı' : ''], ...(T.includes('diger') ? [['diger', 'ÖTV, konaklama', 'diger']] : [])];
-  K.forEach(k => k[1] = k[1].replace('KDV ', 'KDV\u00a0'));
+  K.forEach(k => { k[1] = k[1].replace('KDV ', 'KDV\u00a0'); const g = k[2] && k[2] !== 'diger' && sonGun(k[2], d); if (g) k[3] = (k[3] ? k[3] + ', ' : '') + 'son gün ' + gunAy(g); });
   const uygun = (s, [k, , t]) => t && !(k === 'gelir' && s.sirket) && !(k === 'kurumlar' && !s.sirket && s.st.gv !== 'verildi');
   K.forEach(k => ozel[k[0]] = (x, y) => (uygun(x, k) ? durumSira(x.st[k[2]]) : 9) - (uygun(y, k) ? durumSira(y.st[k[2]]) : 9));
   const l = dizi(suzulen(d), ozel); $('#adet').textContent = `${l.length} dosya, ${l.filter(s => s.acik.length && listede(s, d)).length} kalan`; $('#fs').value = SIRALAR.some(x => x[0] === G.sirala) ? G.sirala : 'kalan';
@@ -691,6 +708,36 @@ function bildirimDugme(s, d) {
   if (!s.ver.length) return '<span class="mut">–</span>';
   const ek = s.ver.filter(t => !s.bil[t]), kn = s.k ? kanalAdi(s.k) : '';
   return `<button class="cip" data-is="bildir" data-id="${kacis(s.id)}" data-d="${ek.length ? 'islemde' : 'verildi'}" data-ip="${ek.length ? 'Basınca verilenlerin hepsi bildirildi olur' : 'Basınca bildirildi işareti kalkar'}"><span>${ek.length ? (ek.length === s.ver.length ? 'Bildirilecek' : ek.map(t => turAdi(t, d)).join(', ') + ' eksik') : 'Bildirildi'}${kn ? `<small>${kacis(kn)}</small>` : ''}</span></button>`;
+}
+
+/* ================= Vergi takvimi ================= */
+const TAKVIM_YIL = [2027, 2028];
+/* Yılda bir ya da iki kez gelen genel yükümlülükler: [ay, gün (0: ayın sonu), ad, açıklama] */
+const GENEL = [[1, 0, 'Motorlu taşıtlar vergisi', '1. taksit'], [1, 0, 'Yönetim kurulu karar defteri', 'Önceki yılın kapanış onayı'], [2, 20, 'Değerli konut vergisi', 'Beyanname ve 1. taksit'], [2, 0, 'Basit usul gelir vergisi', 'Beyanname ve 1. taksit'], [5, 0, 'Emlak ve çevre temizlik vergisi', '1. taksit'], [6, 0, 'Yevmiye defteri', 'Önceki yılın kapanış onayı'], [6, 0, 'Basit usul gelir vergisi 2. taksit', 'Ödeme'], [7, 0, 'Gelir vergisi 2. taksit', 'Ödeme'], [7, 0, 'Motorlu taşıtlar vergisi', '2. taksit'], [8, 0, 'Değerli konut vergisi', '2. taksit'], [11, 0, 'Emlak ve çevre temizlik vergisi', '2. taksit'], [12, 0, 'Defter açılış onayı', 'Gelecek yılın defterleri']];
+/* Her kayıt: g son gün, asil tatil kaymasından önceki gün, d dönem, t tür; takip edilmeyenlerde top boş */
+function takvim(y) {
+  if (onbellek['t' + y]) return onbellek['t' + y]; const L = [];
+  const ekle = (g, asil, ad, alt, x = {}) => g.startsWith(y + '-') && L.push({ g, asil: asil && yerelIso(asil) !== g ? yerelIso(asil) : '', ad, alt, ...x });
+  for (let d = `${y - 1}-11`; d <= `${y}-12`; d = ayKaydir(d, 1)) { if (!donemler().includes(d)) continue;
+    const a = +d.slice(5), S_ = satirlar(d).filter(s => listede(s, d)), say = (t, f = () => true) => { const h = S_.filter(s => f(s) && s.st[t] && s.st[t] !== 'yok'); return { d, t, top: h.length, kal: h.filter(s => s.st[t] !== 'verildi').length }; }, dn = donemAdi(d) + ' dönemi', cy = a % 3 === 0 ? `${CEYREK[a / 3 - 1]} ${d.slice(0, 4)} dönemi` : '';
+    const koy = (t, ad, alt, x) => ekle(sonGun(t, d), yasalGun(t, d), ad, alt, x);
+    koy('otv', 'ÖTV', dn, say('diger', s => s.dt === 'ÖTV')); koy('kdv2', 'KDV 2', dn, { ...say('kdv2'), t: 'kdv2' });
+    koy('muh', 'Muhtasar ve SGK, aylık', dn, { ...say('muh', s => s.a), muh: 'A' }); if (cy) koy('muh', 'Muhtasar ve SGK, 3 aylık', cy, { ...say('muh', s => !s.a), muh: '3' });
+    koy('konaklama', 'Konaklama vergisi', dn, say('diger', s => s.dt === 'KONAKLAMA')); koy('damga', 'Damga vergisi', dn); koy('kdv1', 'KDV 1', dn, say('kdv1')); koy('sgk', 'SGK ve Bağ-Kur primi', donemAdi(d) + ' ödemesi');
+    if (gvAyi(d)) koy('gv', gvAdi(d).replace(/ \d{4}$/, ''), a === 2 || a === 3 ? `${d.slice(0, 4) - 1} yılı beyannamesi ve ${a === 2 ? '1. taksiti' : 'ödemesi'}` : `${CEYREK[gecDonem(d) - 1]} ${yilGoster(d)}`, say('gv')); if (cy) koy('gekap', 'GEKAP', cy, say('gekap'));
+    defterSureleri(d).forEach(x => { const [, , yy, aa] = x.t.split('-'); ekle(x.son, gunNesne(defterSonGun(x.t, true)), 'E-defter, ' + (x.aylik ? 'aylık' : '3 aylık'), `${x.aylik ? AYLAR[aa] : CEYREK[aa / 3]} ${yy}, ${x.k ? 'şirket' : 'şahıs'}`, { top: x.top, kal: x.kal, def: +yy }); });
+  }
+  for (const yy of [y - 1, y]) for (const [ay, g, ad, alt] of GENEL) { const d = g ? new Date(yy, ay - 1, g) : new Date(yy, ay, 0); ekle(yerelIso(isGununeKaydir(d)), d, ad, alt); }
+  return onbellek['t' + y] = L.sort((a, b) => a.g.localeCompare(b.g) || (b.top != null) - (a.top != null));
+}
+const gunAy = i => { const g = gunNesne(i); return `${g.getDate()} ${AYLAR[g.getMonth()]}`; };
+function tatilleri(y, m) { const o = []; for (let g = 1, n = new Date(y, m + 1, 0).getDate(); g <= n; g++) { const a = tatilAdi(new Date(y, m, g)), s = o.at(-1); if (!a) continue; if (s && s[0] === a) s[2] = g; else o.push([a, g, g]); } return o.map(([a, b, c]) => `${b === c ? b : b + '–' + c} ${AYLAR[m]} ${a}`); }
+const takvimYili = () => TAKVIM_YIL.includes(G.tyil) ? G.tyil : TAKVIM_YIL.includes(+ayKaydir(G.donem, 1).slice(0, 4)) ? +ayKaydir(G.donem, 1).slice(0, 4) : TAKVIM_YIL[0];
+function takvimSayfa() {
+  const y = takvimYili(), hepsi = takvim(y), L = hepsi.filter(x => G.tsuz !== 'takip' || x.top);
+  return `<section class="bant"><div class="ic"><div class="bas"><h2>${y} vergi takvimi</h2><div class="sec sag">${TAKVIM_YIL.map(a => `<button data-is="tyil" data-y="${a}" aria-pressed="${a === y}">${a}</button>`).join('')}</div><div class="sec">${[['', 'Hepsi'], ['takip', 'Yalnızca bizim dosyalar']].map(([k, b]) => `<button data-is="tsuz" data-k="${k}" aria-pressed="${(G.tsuz || '') === k}">${b}</button>`).join('')}</div></div>
+  <p class="mut" style="max-width:86ch">Beyanname adına basınca ilgili dönemin dosyaları açılır. Son gün hafta sonuna ya da resmî tatile gelirse ilk iş gününe kaydırıldı.${y === 2028 ? ' 2028 bayram günleri hesapla bulundu, Diyanet takvimi yayımlanınca kontrol edin.' : ''} Süre uzatımlarını Özet sayfasındaki takvim simgesinden işleyin.</p>
+  <div class="takvim">${AYLAR.map((ay, m) => { const l = L.filter(x => +x.g.slice(5, 7) === m + 1), t = tatilleri(y, m); return `<article><h3>${ay}</h3>${t.length ? `<p class="tatil">Tatil: ${t.join(', ')}</p>` : ''}<ul>${l.map((x, i) => `<li${x.top ? '' : ' class="genel"'}><span class="tg">${x.g === l[i - 1]?.g ? '' : `<b>${+x.g.slice(8)}</b> ${gunNesne(x.g).toLocaleDateString('tr', { weekday: 'long' })}`}</span><span>${x.top && !x.def ? `<button class="ad" data-is="tgit" data-d="${x.d}" data-t="${x.t}" data-muh="${x.muh || ''}">${x.ad}</button>` : x.def && x.top ? `<button class="ad" data-is="tdef" data-y="${x.def}">${x.ad}</button>` : x.ad}<small>${x.alt}${x.asil ? `. Yasal günü ${gunAy(x.asil)}` : ''}</small></span><span class="ts num">${x.top ? x.kal ? `${x.kal} kaldı` : 'Tamam' : ''}</span></li>`).join('')}</ul></article>`; }).join('')}</div></div></section>`;
 }
 
 /* ================= İş akışı ================= */
@@ -890,6 +937,7 @@ function excelYaz() {
   for (const y of defYillari().filter(y => S.veri.defter[y] || Object.keys(S.deg).some(k => k.startsWith('E' + y)))) sayfa.push([(y === 2025 ? 'E-DEFTER ' : 'EDEFTER ') + y, [['NO', 'AYLIK & 3 AYLIK', '', 'FİRMA', '', ...AYLAR.map(a => a.toLocaleUpperCase('tr')), 'MALİ MÜHÜR BİTİŞ TARİHLERİ'], ...defterler(y).filter(x => !x.g).map((x, i) => [i + 1, x.a ? 'A' : '3A', x.s ? 'Ş' : '', x.n, x.not || '', ...x.m, x.muhur ? '@' + x.muhur : ''])]]);
   const yaz = c => !c ? '' : c.z === 'verildi' ? (/^@/.test(c.s.gv || '') ? c.s.gv : c.s.t.gv ? '@' + yerelIso(new Date(c.s.t.gv)) : 'Verildi') : DURUM[c.z];
   for (const y of yillar().filter(y => y <= acikYil())) sayfa.push([`GEÇİCİ-YILLIK ${y}`, [['MÜKELLEF', 'EKİP', 'TÜR', ...YILKOL.map(([k, a]) => /^g\d/.test(k) ? 'GEÇİCİ ' + a : a), 'NOT'], ...yilTablosu(y).map(r => [r.n, r.ekipAdi, r.sirket ? 'Şirket' : 'Şahıs', ...YILKOL.map(([k]) => yaz(r.c[k])), r.not || ''])]]);
+  for (const y of TAKVIM_YIL) sayfa.push([`VERGİ TAKVİMİ ${y}`, [['SON GÜN', 'GÜN', 'YÜKÜMLÜLÜK', 'DÖNEM', 'YASAL GÜN', 'DOSYA', 'KALAN'], ...takvim(y).map(x => ['@' + x.g, gunNesne(x.g).toLocaleDateString('tr', { weekday: 'long' }), x.ad, x.alt, x.asil ? '@' + x.asil : '', x.top || '', x.top ? x.kal : ''])]]);
   indir(`mukellef-listesi-${damga()}.xlsx`, xlsxYap(sayfa));
 }
 function xlsxYap(sayfa) {
@@ -909,13 +957,13 @@ function xlsxYap(sayfa) {
 }
 
 /* ================= Ekran ================= */
-const SAYFA = { ozet: ['Özet', ozet], dosyalar: ['Dosyalar', dosyalar], akis: ['İş akışı', akis], yuk: ['İş yükü', yuk], edefter: ['E-defter', edefter] };
+const SAYFA = { ozet: ['Özet', ozet], dosyalar: ['Dosyalar', dosyalar], akis: ['İş akışı', akis], yuk: ['İş yükü', yuk], takvim: ['Vergi takvimi', takvimSayfa], edefter: ['E-defter', edefter] };
 const sayfaAdi = () => SAYFA[location.hash.slice(1)] ? location.hash.slice(1) : 'ozet';
 function ciz() {
   const var_ = !!S.veri; $('nav').hidden = $('.donemsec').hidden = !var_; document.querySelectorAll('[data-dolu]').forEach(x => x.hidden = !var_);
   if (!var_) { $('main').innerHTML = `<div class="ic bos"><h1>Mükellef listenizi yükleyin</h1><p class="mut">Dönem sayfaları "11-2026" biçiminde adlandırılmış Excel dosyanızı seçin. Dosya bu bilgisayardan çıkmaz, okuma tarayıcının içinde yapılır.</p><button class="dolu" data-is="excel">Excel dosyası seç</button> <button class="bosd" data-is="yedekyukle">Yedek yükle</button></div>`; return; }
   const D = donemler(); if (!D.includes(G.donem)) G.donem = simdi();
-  $('#donem').innerHTML = [...new Set(D.map(d => d.slice(0, 4)))].map(y => `<optgroup label="${y}">${secenek(D.filter(d => d.startsWith(y)).map(d => [d, donemAdi(d) + (d === simdi() ? ' (güncel)' : '')]), G.donem)}</optgroup>`).join('');
+  $('#donem').innerHTML = [...new Set(D.map(d => d.slice(0, 4)))].map(y => `<optgroup label="${y}">${secenek(D.filter(d => d.startsWith(y)).map(d => [d, `${donemAdi(d)} (beyanı ${AYLAR[+ayKaydir(d, 1).slice(5) - 1]})${d === simdi() ? ', güncel' : ''}`]), G.donem)}</optgroup>`).join('');
   document.querySelectorAll('.adim').forEach(b => b.disabled = !D[D.indexOf(G.donem) + +b.dataset.n]);
   const a = sayfaAdi(); $('nav').innerHTML = Object.entries(SAYFA).map(([k, [b]]) => `<a href="#${k}"${k === a ? ' aria-current="page"' : ''}>${b}</a>`).join('');
   $('#ky').textContent = 'Şu anki kaynak: ' + (S.veri.kaynak || '');
@@ -932,13 +980,15 @@ const listele = () => sayfaAdi() === 'dosyalar' ? listeCiz(G.donem) : ciz();
 const gozcu = new ResizeObserver(() => sutunCiz());
 const dosyaSec = (tip, f) => { const i = document.createElement('input'); i.type = 'file'; i.accept = tip; i.onchange = () => i.files[0] && f(i.files[0]); i.click(); };
 const IS = {
+  tyil: b => { G.tyil = +b.dataset.y; sakla(); ciz(); }, tsuz: b => { G.tsuz = b.dataset.k; sakla(); ciz(); }, tdef: b => { G.dyil = +b.dataset.y; sakla(); location.hash = 'edefter'; },
+  tgit: b => { G.donem = b.dataset.d; delete G.dyil; G.dtur = b.dataset.t; G.muh = b.dataset.muh; G.durum = G.ekip = G.tip = G.q = ''; secili.clear(); sakla(); location.hash = 'dosyalar'; },
   muhper: b => $('#sec')?._d === b ? secKapat() : muhMenu(b, b.dataset.id),
   ekipler: () => { acik = 'ekip'; yanCiz(); $('#yan').scrollTop = 0; $('#yan [data-is=kapat]').focus(); }, ekipmenu: b => $('#sec')?._d === b ? secKapat() : ekipMenu(b, b.dataset.id),
   topluata: () => { const v = $('#toplu-e').value, ids = [...secili]; secili.clear(); degistir(atama(G.donem, ids, v), `${ids.length} dosya ${atamaAdi(v)} ekibine verildi`); }, topluiptal: () => { secili.clear(); listeCiz(G.donem); },
   gerial: geriAl, excel: () => dosyaSec('.xlsx', excelAl), yedekyukle: () => dosyaSec('.json', yedekYukle), yedek: yedekAl, xlsx: excelYaz, adim: b => { const D = donemler(); G.donem = D[D.indexOf(G.donem) + +b.dataset.n] || G.donem; acik = null; secili.clear(); sakla(); ciz(); }, dyil: b => { G.dyil = +b.dataset.y; sakla(); ciz(); }, yazdir: () => print(),
   koru: () => $('#bilgi').hidden = true, sil: () => { S.deg = {}; onbellek = {}; sakla(); ciz(); bilgi("Excel'deki hali geçerli"); },
   sirala: b => { const k = b.dataset.k; G.ters = (G.sirala || 'kalan') === k ? !G.ters : false; G.sirala = k; sakla(); ciz(); },
-  ekip: b => { G.ekip = b.dataset.e; G.durum = 'kalan'; G.q = G.tip = G.dtur = ''; location.hash = 'dosyalar'; }, ac: b => { acik = b.dataset.id; yanCiz(); $('#yan').scrollTop = 0; $('#yan [data-is=kapat]')?.focus(); }, yeni: () => { acik = '+'; yanCiz(); $('#y-ad').focus(); }, kapat: () => { acik = null; yanCiz(); },
+  ekip: b => { G.ekip = b.dataset.e; G.durum = 'kalan'; G.q = G.tip = G.dtur = G.muh = ''; location.hash = 'dosyalar'; }, ac: b => { acik = b.dataset.id; yanCiz(); $('#yan').scrollTop = 0; $('#yan [data-is=kapat]')?.focus(); }, yeni: () => { acik = '+'; yanCiz(); $('#y-ad').focus(); }, kapat: () => { acik = null; yanCiz(); },
   cip: b => $('#sec')?._d === b ? secKapat() : secKutu(b, b.dataset.id, b.dataset.t),
   bildir: b => { const d = G.donem, s = satirlar(d).find(x => x.id === b.dataset.id), v = s.ver.some(t => !s.bil[t]) ? 1 : 0; degistir(s.ver.map(t => [`${d}|${s.id}|bl_${t}`, v]), `${gorAd(s)}: ${v ? 'bildirildi' : 'bildirim işareti kalktı'}`); },
   git: b => { const k = b.closest('.kart').dataset; tasi(k.id, k.t, b.dataset.y, k.p); }, hepsi: b => { G['ac_' + b.dataset.z] = 1; ciz(); }, isi: b => { G.isi = b.dataset.t; sakla(); ciz(); },

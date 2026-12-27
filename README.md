@@ -201,7 +201,10 @@ cikti/               Hile_Denetim_Modeli.xlsx, dogrulama_raporu.md, py_*.csv
 | Dosyalar | Seçilen ayın beyanname türleri; arama, süzgeç, sıralama, durum ve bildirim işaretleme, tek tek ya da toplu ekip değiştirme |
 | İş akışı | Bekliyor, İşlemde, Hazır, Verildi, Bildirildi sütunlarında beyanname kartları |
 | İş yükü | Ekip karşılaştırması, dönemlere ve günlere göre yoğunluk |
+| Vergi takvimi | 2027 ve 2028 için bütün son günler, hafta sonu ve resmî tatil kaymalarıyla; kalan dosya sayısı ve ilgili döneme geçiş |
 | E-defter | 2025-2028 yılları için ay ay yükleme, aylık ve 3 aylık ayrımı, mali mühür bitiş tarihleri |
+
+Son günler yasal günden hesaplanır, tatile gelirse ilk iş gününe kaydırılır. 2028 ve sonrasının dinî bayram tarihleri hesapla bulunmuştur; Diyanet takvimi yayımlanınca `BAYRAM` listesi güncellenmelidir. GİB süre uzatımları elle işlenir.
 
 "Ekipleri düzenle" penceresinden ekipteki kişiler tek tek değiştirilir, tek kişilik ya da ikili yeni ekip kurulur, dosyalar ekipler arasında aktarılır. Excel'deki büyük harfli ünvan ve notlar ekranda yazım kurallarına göre gösterilir, Excel çıktısı özgün yazımı korur.
 
