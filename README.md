@@ -205,7 +205,7 @@ cikti/               Hile_Denetim_Modeli.xlsx, dogrulama_raporu.md, py_*.csv
 
 "Ekipleri düzenle" penceresinden ekipteki kişiler tek tek değiştirilir, tek kişilik ya da ikili yeni ekip kurulur, dosyalar ekipler arasında aktarılır. Excel'deki büyük harfli ünvan ve notlar ekranda yazım kurallarına göre gösterilir, Excel çıktısı özgün yazımı korur.
 
-Dönemler Aralık 2028'e kadar açıktır. Excel'de sayfası olmayan ay, bir önceki ayın listesinden türetilir: ekip, bildirim yolu, not ve GEKAP işareti ileri taşınır, durum işaretleri boş gelir. Geçici vergi 1, 4, 7 ve 10. ay, gelir vergisi 2. ay, kurumlar vergisi 3. ay, GEKAP 3, 6, 9 ve 12. ay döneminde izlenir.
+Dönemler Mart 2029'a kadar açıktır; böylece 2028 yılının son geçici vergisi ile gelir ve kurumlar vergisi beyannameleri de izlenir. Muhtasar ve SGK dönemi (aylık ya da 3 aylık) firma bazında tutulur. Excel'de sayfası olmayan ay, bir önceki ayın listesinden türetilir: ekip, bildirim yolu, not ve GEKAP işareti ileri taşınır, durum işaretleri boş gelir. Geçici vergi 1, 4, 7 ve 10. ay, gelir vergisi 2. ay, kurumlar vergisi 3. ay, GEKAP 3, 6, 9 ve 12. ay döneminde izlenir.
 
 Excel'de dönem sayfaları `11-2026`, e-defter sayfası `EDEFTER 2026` biçiminde adlandırılmalıdır. İşaretler açılan tarayıcıda saklanır; "Yedek indir" ile başka bilgisayara taşınır.
 

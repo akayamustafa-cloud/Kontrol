@@ -57,7 +57,7 @@ main{min-height:70vh}
 .gunler{background:var(--zon);border-radius:12px;padding:18px 20px 8px}
 .gun{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:13px 0;border-top:1px solid var(--ciz)}
 .gunler h2{font-size:20px;margin-bottom:12px}
-.gun span,.gun small{display:block;font-size:14px;color:var(--mut)}.gun em{font-style:normal;white-space:nowrap}.gun em::before{content:"· "}
+.gun span,.gun small{display:block;font-size:14px;color:var(--mut)}.gun em{font-style:normal;white-space:nowrap}
 .gun .k{font-size:26px;line-height:1.1;font-weight:600;text-align:right}.gun .k small{font-size:13px;font-weight:400;margin-top:3px}
 .tarih{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.tarih input,.def .tarih input{border:0;background:none;padding:0;width:26px;height:28px;cursor:pointer}.tarih input::-webkit-datetime-edit{display:none}.tarih input::-webkit-calendar-picker-indicator{margin:0;padding:5px;opacity:.6;cursor:pointer}
 .gec{color:light-dark(#b3310a,#ff9670);font-weight:600}
@@ -87,9 +87,9 @@ button.cip:hover{border-color:var(--cob)}
 .ekip .tur{grid-column:1/-1;font-size:14px;color:var(--mut)}
 .uzun>summary{cursor:pointer;list-style:none}.uzun>summary::-webkit-details-marker{display:none}.uzun>summary::after{content:"Aç";color:var(--cob);margin-left:auto}.uzun[open]>summary::after{content:"Kapat"}
 .tipi{display:block;font-size:13px;color:var(--mut)}
-.ileri{--bekliyor:light-dark(#aab6d8,#53608c)}
+
 .adh{display:flex;gap:10px;align-items:flex-start}.adh>input,.sk>input{flex:none;width:18px;height:18px;margin:3px 0 0;accent-color:var(--serit)}.sk>input{margin:0 10px 0 0;vertical-align:middle}
-.ekb{text-align:left;border-bottom:1px dashed var(--mut)}.ekb:hover{color:var(--cob);border-color:var(--cob)}
+.ekb{text-align:left;border-bottom:1px dashed var(--mut)}.per{display:block;width:max-content;font-size:13px;color:var(--mut);margin-top:4px}.per.ay{color:var(--ink);font-weight:600}.ekb:hover{color:var(--cob);border-color:var(--cob)}
 #toplu{position:sticky;top:112px;z-index:12;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;background:var(--ust);border:1px solid var(--cob);border-radius:10px;padding:10px 14px;margin-bottom:12px;box-shadow:0 8px 26px #0a0d1826}#toplu select{height:44px;border:1px solid var(--ciz);border-radius:8px;background:var(--bg);padding:0 12px;font-size:16px}
 .esatir{display:grid;grid-template-columns:minmax(0,1fr) 150px 150px;gap:8px 12px;align-items:end;padding:14px 0;border-bottom:1px solid var(--ciz)}.esatir b{font-size:17px;font-weight:600}.esatir small{display:block;color:var(--mut);font-size:13px}.esatir label{display:grid;gap:4px;font-size:13px;color:var(--mut)}.esatir select{height:44px;border:1px solid var(--ciz);border-radius:8px;background:var(--ust);padding:0 10px;font-size:16px;color:var(--ink);width:100%}
 #yan h3{margin-bottom:10px}.form>.dolu{align-self:end}
@@ -170,6 +170,8 @@ svg{display:block;width:100%;height:300px;overflow:visible}svg text{fill:var(--m
 }
 @media print{.serit nav,.menu,.suz,#bilgi,#yan,.perde{display:none!important}.serit{position:static;background:none;color:#000}.serit select{background:none;color:#000;border:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}.kalanlar{grid-template-columns:repeat(3,1fr)}body{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.gecmis .cip{padding:3px 6px;gap:5px}#yan .gecmis td,#yan .gecmis th{padding-right:5px}
 </style>
 </head>
 <body>
@@ -425,10 +427,10 @@ function geriAl() { const l = gerial.pop(); if (!l) return bilgi('Geri alınacak
 let bz; function bilgi(m, geri) { const b = $('#bilgi'); b.innerHTML = `<span>${kacis(m)}</span>${geri ? '<button data-is="gerial">Geri al</button>' : ''}`; b.hidden = false; clearTimeout(bz); bz = setTimeout(() => b.hidden = true, 6000); }
 
 /* ================= Hesap ================= */
-const SON_DONEM = '2028-12';
+const SON_DONEM = '2029-03', SON_YIL = 2028;
 const ayKaydir = (d, n) => { const t = new Date(+d.slice(0, 4), d.slice(5) - 1 + n, 1); return yerelIso(t).slice(0, 7); };
 const gercek = () => Object.keys(S.veri?.donem || {}).sort();
-/* İlk Excel sayfasından 2028 Aralık'a kadar bütün aylar. Excel'de sayfası olmayan ay, bir önceki ayın listesinden türetilir. */
+/* İlk Excel sayfasından 2028 vergi yılının son beyannamesine (Mart 2029) kadar bütün aylar. Excel'de sayfası olmayan ay, bir önceki ayın listesinden türetilir. */
 function donemler() {
   if (onbellek.donemler) return onbellek.donemler; const g = gercek(); if (!g.length) return [];
   const l = [], son = g.at(-1) > SON_DONEM ? g.at(-1) : SON_DONEM; for (let d = g[0]; d <= son; d = ayKaydir(d, 1)) l.push(d); return onbellek.donemler = l;
@@ -548,14 +550,20 @@ const RENKAD = { FFFF00: 'sarı', FF0000: 'kırmızı', '00B050': 'yeşil', '00B
 function cip(s, t, d, onek = '') {
   const z = s.st[t], y = hamYazi(s, t), x = s.t[t] ? null : s.x[t], ip = [x?.y && 'Excel yorumu: ' + yaz(x.y), x?.p && 'Excel notu: ' + yaz(x.p), x?.c && 'Excel hücre rengi: ' + RENKAD[x.c], s.t[t] && 'İşaretlendi: ' + new Date(s.t[t]).toLocaleString('tr', { dateStyle: 'short', timeStyle: 'short' })].filter(Boolean).join('\n');
   const yazi = z === 'verildi' && s.t[t] ? 'Verildi ' + new Date(s.t[t]).toLocaleDateString('tr', { day: '2-digit', month: '2-digit' }) : z === 'yok' ? (y || 'Yok') : z ? (y || DURUM[z]) : (y || '–');
-  return `<button class="cip${d > simdi() ? ' ileri' : ''}" data-is="cip" data-id="${kacis(s.id)}" data-p="${d}" data-t="${t}" data-d="${z}"${ip ? ` data-ip="${kacis(ip)}"` : ''} aria-label="${kacis(gorAd(s) + ' ' + turAdi(t, d) + ': ' + (DURUM[z] || 'işaret yok'))}">${onek}${kacis(yazi)}${x?.c ? `<em style="background:#${x.c}"></em>` : ''}</button>`;
+  return `<button class="cip" data-is="cip" data-id="${kacis(s.id)}" data-p="${d}" data-t="${t}" data-d="${z}"${ip ? ` data-ip="${kacis(ip)}"` : ''} aria-label="${kacis(gorAd(s) + ' ' + turAdi(t, d) + ': ' + (DURUM[z] || 'işaret yok'))}">${onek}${kacis(yazi)}${x?.c ? `<em style="background:#${x.c}"></em>` : ''}</button>`;
 }
 const adDugme = s => `<button class="ad" data-is="ac" data-id="${kacis(s.id)}">${kacis(gorAd(s))}</button>`;
+
+/* Muhtasar ve SGK dönemi firma bazında: aylık ya da 3 aylık */
+const muhAdi = s => s.a ? 'Aylık' : '3 aylık';
+const muhDugme = s => `<button class="ekb per${s.a ? ' ay' : ''}" data-is="muhper" data-id="${kacis(s.id)}" data-ip="Muhtasar dönemini değiştir" aria-label="${kacis(gorAd(s))} muhtasar dönemi: ${muhAdi(s)}">${muhAdi(s)}</button>`;
+/* Kapanan şahısların gelir vergisi de kendi döneminde listeye gelir */
+const yilAyi = d => /-0[23]$/.test(d), listede = (s, d) => s.takip || (yilAyi(d) && s.st.gv && s.st.gv !== 'yok');
 
 /* ================= Özet ================= */
 function ozet(d) {
   const gelecek = d > simdi(), l = takiptekiler(d), n = dagilim(l), kalan = n.bekliyor + n.islemde + n.hazir, E = ekipler(d), en = Math.max(...E.map(e => e[1].length), 1);
-  const T = TUR.map(([t]) => { const h = l.filter(s => s.st[t] && s.st[t] !== 'yok'), o = {}; SIRA.forEach(z => o[z] = h.filter(s => s.st[t] === z).length); return { t, top: h.length, o, kal: h.length - o.verildi, son: sonGun(t, d) }; }).filter(x => x.top);
+  const T = TUR.flatMap(([t]) => t === 'muh' ? [[t, s => s.a, 'aylık'], [t, s => !s.a, '3 aylık']] : [[t, () => true, '']]).map(([t, f, ek]) => { const h = (t === 'gv' ? satirlar(d).filter(s => listede(s, d)) : l).filter(s => f(s) && s.st[t] && s.st[t] !== 'yok'), v = h.filter(s => s.st[t] === 'verildi').length; return { t, ad: turAdi(t, d) + (ek ? ', ' + ek : ''), top: h.length, kal: h.length - v, son: sonGun(t, d) }; }).filter(x => x.top);
   const yakin = T.filter(x => x.kal && x.son).sort((a, b) => a.son.localeCompare(b.son))[0], by = topla(l, s => s.ver.length), bt = by + topla(l, s => s.acik.length);
   const bas = kalan ? `${donemAdi(d, false)} döneminde ${kalan} dosya ${gelecek ? 'verilecek' : 'kaldı'}${yakin ? `, ${turAdi(yakin.t, d)} için ${farkGun(yakin.son) < 0 ? 'süre geçti' : 'son gün ' + gunYazi(farkGun(yakin.son))}` : ''}` : `${donemAdi(d, false)} döneminde bütün dosyalar bitti`;
   const isler = E.map(([a, x]) => [a, x.filter(s => s.acik.length).sort((p, q) => SIRA.indexOf(q.durum) - SIRA.indexOf(p.durum) || p.n.localeCompare(q.n, 'tr'))]).filter(x => x[1].length);
@@ -564,7 +572,7 @@ function ozet(d) {
    <div class="ekipler">${E.map(([a, x]) => { const o = dagilim(x), k = o.bekliyor + o.islemde + o.hazir;
       return `<button class="ekip" data-is="ekip" data-e="${kacis(a)}" aria-label="${kacis(a)} kalan dosyalarını aç"><strong>${kacis(a)}</strong>${[['Dosya', x.length], ['Bitti', o.verildi], ['Kaldı', k]].map(([b, v]) => `<span class="say"><small>${b}</small>${v}</span>`).join('')}${cubuk(o, x.length / en * 100)}<span class="tur">${x.filter(s => !s.sirket).length} şahıs, ${x.filter(s => s.sirket).length} şirket</span></button>`; }).join('')}
    ${lejant()}</div>${ayDagilimi(d)}</div>
-   <aside class="gunler"><h2>Yaklaşan günler</h2>${[...T.map(x => ({ son: x.son || '9', h: gunSatir(turAdi(x.t, d), [[tarihSec(x.t, d, turAdi(x.t, d)), x.son]], x) })), ...defterGunleri(d)].sort((a, b) => a.son.localeCompare(b.son)).map(x => x.h).join('')}
+   <aside class="gunler"><h2>Yaklaşan günler</h2>${[...T.map(x => ({ son: x.son || '9', h: gunSatir(x.ad, [[tarihSec(x.t, d, x.ad), x.son]], x) })), ...defterGunleri(d)].sort((a, b) => a.son.localeCompare(b.son)).map(x => x.h).join('')}
    <p class="kuc mut" style="padding:8px 0">Süre uzarsa takvim simgesinden tarihi değiştirin.</p></aside></div></section>
   ${isler.length ? `<section class="bant zon"><div class="ic"><details class="uzun"><summary class="bas"><h2>${gelecek ? 'Verilecek' : 'Kalan'} dosyalar</h2><span class="mut">${kalan} dosya. Kutuya basıp durumunu değiştirin.</span></summary><div class="kalanlar">${isler.map(([a, x]) => `<div><h3><span>${kacis(a)}</span><span>${x.length}</span></h3><ul>${x.map(s => `<li class="is">${adDugme(s)}<span class="cips">${s.acik.map(t => cip(s, t, d, x.length ? `<span class="mut">${({ kdv1: 'KDV', kdv2: 'KDV 2', muh: 'Muhtasar', gv: ({ 2: 'Gelir', 3: 'Kurumlar' })[+d.slice(5)] || 'Geçici', gekap: 'GEKAP', diger: '' })[t]}</span> ` : '')).join('')}</span>${s.not ? `<p>${kacis(notu(s))}</p>` : ''}</li>`).join('')}</ul></div>`).join('')}</div></details></div></section>` : ''}
   ${uyarilar(d)}`;
@@ -584,11 +592,12 @@ function defterKolonlari(y) {
 /* Seçili ayın beyannameleri ve o ayın e-defteri, ekip başına verilen / toplam */
 function ayDagilimi(d) {
   const E = ekipler(d).map(e => e[0]), l = takiptekiler(d), y = +d.slice(0, 4), a = +d.slice(5) - 1, M = new Map(l.map(s => [s.id, s.ekipAdi]));
-  const K = ayTurleri(d).map(t => ({ ad: t === 'gv' ? gvAdi(d).replace(/ \d.*/, '') : t === 'gekap' ? 'GEKAP' : turAdi(t), alt: t === 'gv' && (a + 1) % 3 === 1 ? gecDonem(d) + '. dönem' : t === 'gekap' ? CEYREK[(a + 1) / 3 - 1] : '', l: l.filter(s => s.st[t] && s.st[t] !== 'yok').map(s => ({ ekipAdi: s.ekipAdi, z: s.st[t] })) })).filter(k => k.l.length);
+  const kol = (t, ad, alt, f = () => true) => ({ ad, alt, l: (t === 'gv' ? satirlar(d).filter(s => listede(s, d)) : l).filter(s => f(s) && s.st[t] && s.st[t] !== 'yok').map(s => ({ ekipAdi: s.ekipAdi, z: s.st[t] })) });
+  const K = ayTurleri(d).flatMap(t => t === 'muh' ? [kol(t, 'Muhtasar ve SGK', 'aylık', s => s.a), kol(t, 'Muhtasar ve SGK', '3 aylık', s => !s.a)] : [kol(t, t === 'gv' ? gvAdi(d).replace(/ \d.*/, '') : t === 'gekap' ? 'GEKAP' : turAdi(t), t === 'gv' ? (yilAyi(d) ? d.slice(0, 4) - 1 + ' yılı' : gecDonem(d) + '. dönem') : t === 'gekap' ? CEYREK[(a + 1) / 3 - 1] : '')]).filter(k => k.l.length);
   if (defYillari().includes(y)) K.push({ ad: 'E-defter', alt: AYLAR[a], l: defterler(y).filter(x => !x.g && M.has(x.kisi)).map(x => ({ ekipAdi: M.get(x.kisi), z: defterDurumu([x.m[a]]) })).filter(x => x.z) });
   return `<div class="bas" style="margin-top:34px"><h2>${donemAdi(d)} beyannameleri ve e-defterleri</h2><span class="mut">Verilen / toplam</span><button class="bosd sag" data-is="ekipler">Ekipleri düzenle</button></div>${dagilimTablo(K, E)}`;
 }
-const tarihSec = (t, p, ad) => { const son = sonGun(t, p); return son ? `<label class="tarih">${kisaTarih(son)}<input type="date" id="gun-${p}-${t}" data-gun="${t}" data-p="${p}" value="${son}" aria-label="${kacis(ad)} son günü"></label>` : ''; };
+const tarihSec = (t, p, ad) => { const son = sonGun(t, p); return son ? `<label class="tarih">${kisaTarih(son)}<input type="date" data-gun="${t}" data-p="${p}" value="${son}" aria-label="${kacis(ad)} son günü"></label>` : ''; };
 /* tarihler: [gösterim, ISO tarih, kimin için] */
 function gunSatir(ad, tarihler, x, alt = '') {
   return `<div class="gun"><div><b>${kacis(ad)}</b>${alt ? `<small>${kacis(alt)}</small>` : ''}${tarihler.map(([h, i, kim]) => h ? `<span>${kim ? kim + ': ' : ''}${h} <em${x.kal && farkGun(i) < 2 ? ' class="gec"' : ''}>${farkGun(i) < 0 ? 'geçti' : gunYazi(farkGun(i))}</em></span>` : '<span>Son gün, türüne göre değişir.</span>').join('')}</div><div class="k num">${x.kal || 'Tamam'}<small>${x.kal ? `kaldı / ${x.top}` : `${x.top} ${alt ? 'mükellef' : 'beyanname'}`}</small></div></div>`;
@@ -630,18 +639,18 @@ function uyarilar(d) {
 }
 
 /* ================= Sıralama ve tablo ================= */
-const SIRALAR = [['kalan', 'Kalanlar önce'], ['ad', 'Şirket adına göre'], ['ekip', 'Ekibe göre'], ['tip', 'Önce şirketler, sonra şahıslar']];
+const SIRALAR = [['kalan', 'Kalanlar önce'], ['ad', 'Şirket adına göre'], ['ekip', 'Ekibe göre'], ['tip', 'Önce şirketler, sonra şahıslar'], ['muhper', 'Önce aylık, sonra 3 aylık muhtasar']];
 const durumSira = z => { const i = SIRA.indexOf(z); return i < 0 ? 9 : i; };
 /* deger: satırın sıralama değeri; eşit olanlar her zaman ada göre dizilir. */
 function dizi(l, ozel = {}) {
   const k = G.sirala || 'kalan', ad = (a, b) => gorAd(a).localeCompare(gorAd(b), 'tr'), y = G.ters ? -1 : 1;
-  const f = ozel[k] || { kalan: (a, b) => durumSira(a.z ?? a.durum) - durumSira(b.z ?? b.durum), ad, ekip: (a, b) => a.ekipAdi.localeCompare(b.ekipAdi, 'tr'), tip: (a, b) => b.sirket - a.sirket }[k] || (() => 0);
+  const f = ozel[k] || { kalan: (a, b) => durumSira(a.z ?? a.durum) - durumSira(b.z ?? b.durum), ad, ekip: (a, b) => a.ekipAdi.localeCompare(b.ekipAdi, 'tr'), tip: (a, b) => b.sirket - a.sirket, muhper: (a, b) => (b.a || 0) - (a.a || 0) }[k] || (() => 0);
   return l.sort((a, b) => y * f(a, b) || ad(a, b));
 }
 const baslikTh = (k, b, a = '') => { const s = (G.sirala || 'kalan') === k; return `<th${s ? ` aria-sort="${G.ters ? 'descending' : 'ascending'}"` : ''}><button data-is="sirala" data-k="${k}" data-ip="Buna göre sırala"><span>${kacis(b)}${a ? `<small>${a}</small>` : ''}</span><i>${s ? (G.ters ? '▼' : '▲') : '↕'}</i></button></th>`; };
 /* Ekibe ya da türe göre dizilince her grubun başına sayılı bir başlık konur. */
 function gruplu(l, satir, kolon, kalan) {
-  const k = G.sirala, ad = { ekip: s => s.ekipAdi, tip: s => s.sirket ? 'Şirketler' : 'Şahıslar' }[k]; if (!ad) return l.map(satir).join('');
+  const k = G.sirala, ad = { ekip: s => s.ekipAdi, tip: s => s.sirket ? 'Şirketler' : 'Şahıslar', muhper: s => muhAdi(s) + ' muhtasar ve SGK' }[k]; if (!ad) return l.map(satir).join('');
   let o; return l.map(s => { const g = ad(s); let h = ''; if (g !== o) { o = g; const x = l.filter(y => ad(y) === g), n = x.filter(kalan).length; h = `<tr class="grup"><th colspan="${kolon}">${kacis(g)}<span>${x.length} dosya${n ? `, ${n} kaldı` : ''}</span></th></tr>`; } return h + satir(s); }).join('');
 }
 const siralaSec = id => `<label class="sirala">Sırala<select id="${id}" data-g="sirala">${secenek(SIRALAR, SIRALAR.some(x => x[0] === G.sirala) ? G.sirala : 'kalan')}</select></label>`;
@@ -651,29 +660,30 @@ const tipSec = (id, g, v) => `<select id="${id}" data-g="${g}" aria-label="Müke
 function suzulen(d) {
   const q = sade(G.q || '').trim(), tur = ayTurleri(d).includes(G.dtur) ? G.dtur : '', acikMi = s => tur ? ['bekliyor', 'islemde', 'hazir'].includes(s.st[tur]) : s.acik.length;
   return satirlar(d).filter(s => (!G.ekip || s.ekipAdi === G.ekip) && (!G.tip || (G.tip === 'sirket') === s.sirket) && (!tur || (s.st[tur] && s.st[tur] !== 'yok')) && (!q || sade(s.n + ' ' + gorAd(s) + ' ' + (s.not || '')).includes(q)) &&
-    ({ '': s.takip || !!G.ekip || !!q, kalan: s.takip && acikMi(s), biten: s.takip && (tur ? s.st[tur] === 'verildi' : s.durum === 'verildi'), gekap: s.takip && s.gk, yok: s.takip && s.durum === 'yok', bildirim: s.takip && s.ver.some(t => !s.bil[t]), aylik: s.takip && s.a, ucaylik: s.takip && !s.a, hepsi: true })[G.durum || '']);
+    (!G.muh || (G.muh === 'A') === !!s.a) && ({ '': listede(s, d) || !!G.ekip || !!q, kalan: listede(s, d) && acikMi(s), biten: listede(s, d) && (tur ? s.st[tur] === 'verildi' : s.durum === 'verildi'), gekap: s.takip && s.gk, yok: s.takip && s.durum === 'yok', bildirim: s.takip && s.ver.some(t => !s.bil[t]), hepsi: true })[G.durum || '']);
 }
 const secenek = (l, v) => l.map(([a, b]) => `<option value="${kacis(a)}"${a === (v || '') ? ' selected' : ''}>${kacis(b)}</option>`).join('');
 function ekipSecenek(l) { const m = new Map(); l.forEach(s => m.set(s.ekipAdi, (m.get(s.ekipAdi) || 0) + 1)); return [['', 'Bütün ekipler'], ...[...m].map(([a, n]) => [a, `${a} (${n})`])]; }
-const DURUMSEC = [['', 'Bütün durumlar'], ['kalan', 'Kalanlar'], ['biten', 'Bitenler'], ['bildirim', 'Bildirilecekler'], ['yok', 'Bu dönem işi olmayan'], ['aylik', 'Aylık muhtasar'], ['ucaylik', '3 aylık muhtasar'], ['gekap', 'GEKAP mükellefleri'], ['hepsi', 'Kapananlar dahil hepsi']];
+const DURUMSEC = [['', 'Bütün durumlar'], ['kalan', 'Kalanlar'], ['biten', 'Bitenler'], ['bildirim', 'Bildirilecekler'], ['yok', 'Bu dönem işi olmayan'], ['gekap', 'GEKAP mükellefleri'], ['hepsi', 'Kapananlar dahil hepsi']];
 function dosyalar(d) {
   return `<section class="bant"><div class="ic"><div class="bas"><h2>Dosyalar, ${donemAdi(d)}</h2><span class="mut" id="adet"></span><button class="bosd sag" data-is="ekipler">Ekipleri düzenle</button><button class="bosd" data-is="yeni">Mükellef ekle</button></div>
   <div class="suz"><input type="search" id="q" data-g="q" placeholder="Mükellef ya da not ara" value="${kacis(G.q || '')}" aria-label="Ara">
   <select id="fe" data-g="ekip" aria-label="Ekip">${secenek(ekipSecenek(satirlar(d)), G.ekip)}</select>${tipSec('fk', 'tip', [['', 'Şirket ve şahıs'], ['sirket', 'Şirketler'], ['sahis', 'Şahıslar']])}
   <select id="ft" data-g="dtur" aria-label="Beyanname türü">${secenek([['', 'Bütün beyannameler'], ...ayTurleri(d).map(t => [t, turAdi(t, d)])], G.dtur)}</select>
+  ${tipSec('fm', 'muh', [['', 'Aylık ve 3 aylık muhtasar'], ['A', 'Aylık muhtasar'], ['3', '3 aylık muhtasar']]).replace('Mükellef türü', 'Muhtasar dönemi')}
   <select id="fd" data-g="durum" aria-label="Durum">${secenek(DURUMSEC, G.durum)}</select>${siralaSec('fs')}</div>
   <div id="toplu" hidden></div><div id="liste"></div></div></section>`;
 }
 function listeCiz(d) {
   const a = +d.slice(5), T = ayTurleri(d), ozel = { bildirim: (a, b) => (b.ver.some(t => !b.bil[t])) - (a.ver.some(t => !a.bil[t])) };
   /* Gelir ve kurumlar sütunları yalnızca kendi aylarında dolar: gelir Şubat, kurumlar Mart döneminde. */
-  const K = [['kdv1', 'KDV 1', 'kdv1'], ['kdv2', 'KDV 2', 'kdv2'], ['muh', 'Muhtasar ve SGK', 'muh'], ...(a % 3 === 1 ? [['gec', 'Geçici vergi', 'gv', gecDonem(d) + '. dönem']] : []), ...(a % 3 === 0 ? [['gekap', 'GEKAP', 'gekap', CEYREK[a / 3 - 1]]] : []), ['gelir', 'Gelir vergisi', a === 2 ? 'gv' : ''], ['kurumlar', 'Kurumlar vergisi', a === 3 ? 'gv' : ''], ...(T.includes('diger') ? [['diger', 'ÖTV, konaklama', 'diger']] : [])];
+  const K = [['kdv1', 'KDV 1', 'kdv1'], ['kdv2', 'KDV 2', 'kdv2'], ['muh', 'Muhtasar ve SGK', 'muh'], ...(a % 3 === 1 ? [['gec', 'Geçici vergi', 'gv', `${gecDonem(d)}. dönem ${yilGoster(d)}`]] : []), ...(a % 3 === 0 ? [['gekap', 'GEKAP', 'gekap', CEYREK[a / 3 - 1]]] : []), ['gelir', 'Gelir vergisi', a === 2 ? 'gv' : '', a === 2 ? d.slice(0, 4) - 1 + ' yılı' : ''], ['kurumlar', 'Kurumlar vergisi', a === 3 ? 'gv' : '', a === 3 ? d.slice(0, 4) - 1 + ' yılı' : ''], ...(T.includes('diger') ? [['diger', 'ÖTV, konaklama', 'diger']] : [])];
   K.forEach(k => k[1] = k[1].replace('KDV ', 'KDV\u00a0'));
   const uygun = (s, [k, , t]) => t && !(k === 'gelir' && s.sirket) && !(k === 'kurumlar' && !s.sirket && s.st.gv !== 'verildi');
   K.forEach(k => ozel[k[0]] = (x, y) => (uygun(x, k) ? durumSira(x.st[k[2]]) : 9) - (uygun(y, k) ? durumSira(y.st[k[2]]) : 9));
-  const l = dizi(suzulen(d), ozel); $('#adet').textContent = `${l.length} dosya, ${l.filter(s => s.acik.length && s.takip).length} kalan`; $('#fs').value = SIRALAR.some(x => x[0] === G.sirala) ? G.sirala : 'kalan';
-  const hucre = (s, k) => uygun(s, k) ? `<td data-l="${kacis(k[1])}"${!s.st[k[2]] && k[0] !== 'gekap' ? ' class="az"' : ''}>${cip(s, k[2], d)}</td>` : '<td class="az"></td>';
-  $('#liste').innerHTML = l.length ? `<div class="scroll"><table><thead><tr>${baslikTh('ad', 'Mükellef').replace('<th', '<th class="sk"').replace('<button', `<input type="checkbox" id="sk-hepsi" aria-label="Listedeki bütün dosyaları seç"${l.every(s => secili.has(s.id)) ? ' checked' : ''}><button`)}${baslikTh('ekip', 'Ekip')}${K.map(([k, b, , x]) => baslikTh(k, b, x)).join('')}${baslikTh('bildirim', 'Bildirim')}</tr></thead><tbody>${gruplu(l, s => `<tr${s.takip ? '' : ' class="kapali"'}><td><div class="adh"><input type="checkbox" data-sk="${kacis(s.id)}" aria-label="${kacis(gorAd(s))} dosyasını seç"${secili.has(s.id) ? ' checked' : ''}><div>${adDugme(s)}${s.not ? `<span class="not">${kacis(notu(s))}</span>` : ''}</div></div></td><td data-l="Ekip"><button class="ekb" data-is="ekipmenu" data-id="${kacis(s.id)}" data-ip="Ekibini değiştir">${kacis(s.ekipAdi)}</button><small class="tipi">${s.sirket ? 'Şirket' : 'Şahıs'}</small></td>${K.map(k => hucre(s, k)).join('')}<td data-l="Bildirim">${bildirimDugme(s, d)}</td></tr>`, K.length + 3, s => s.takip && s.acik.length)}</tbody></table></div>` : '<p class="mut" style="padding:40px 0">Bu süzgece uyan dosya yok.</p>';
+  const l = dizi(suzulen(d), ozel); $('#adet').textContent = `${l.length} dosya, ${l.filter(s => s.acik.length && listede(s, d)).length} kalan`; $('#fs').value = SIRALAR.some(x => x[0] === G.sirala) ? G.sirala : 'kalan';
+  const hucre = (s, k) => uygun(s, k) ? `<td data-l="${kacis(k[1])}"${!s.st[k[2]] && !['gekap', 'muh'].includes(k[0]) ? ' class="az"' : ''}>${cip(s, k[2], d)}${k[0] === 'muh' ? muhDugme(s) : ''}</td>` : '<td class="az"></td>';
+  $('#liste').innerHTML = l.length ? `<div class="scroll"><table><thead><tr>${baslikTh('ad', 'Mükellef').replace('<th', '<th class="sk"').replace('<button', `<input type="checkbox" id="sk-hepsi" aria-label="Listedeki bütün dosyaları seç"${l.every(s => secili.has(s.id)) ? ' checked' : ''}><button`)}${baslikTh('ekip', 'Ekip')}${K.map(([k, b, , x]) => baslikTh(k, b, x)).join('')}${baslikTh('bildirim', 'Bildirim')}</tr></thead><tbody>${gruplu(l, s => `<tr${s.takip ? '' : ' class="kapali"'}><td><div class="adh"><input type="checkbox" data-sk="${kacis(s.id)}" aria-label="${kacis(gorAd(s))} dosyasını seç"${secili.has(s.id) ? ' checked' : ''}><div>${adDugme(s)}${s.not ? `<span class="not">${kacis(notu(s))}</span>` : ''}</div></div></td><td data-l="Ekip"><button class="ekb" data-is="ekipmenu" data-id="${kacis(s.id)}" data-ip="Ekibini değiştir">${kacis(s.ekipAdi)}</button><small class="tipi">${s.sirket ? 'Şirket' : 'Şahıs'}</small></td>${K.map(k => hucre(s, k)).join('')}<td data-l="Bildirim">${bildirimDugme(s, d)}</td></tr>`, K.length + 3, s => listede(s, d) && s.acik.length)}</tbody></table></div>` : '<p class="mut" style="padding:40px 0">Bu süzgece uyan dosya yok.</p>';
   topluCiz();
 }
 
@@ -688,11 +698,12 @@ const SUTUN = [['bekliyor', 'Bekliyor', 'Evrak bekleniyor ya da başlanmadı.'],
 const asama = (s, t) => s.st[t] === 'verildi' && s.bil[t] ? 'bildirildi' : s.st[t];
 function akis(d) {
   const T = TUR.map(t => t[0]).filter(t => takiptekiler(d).some(s => s.st[t] && s.st[t] !== 'yok'));
-  const k = takiptekiler(d).filter(s => (!G.ekip || s.ekipAdi === G.ekip) && (!G.q || sade(s.n).includes(sade(G.q)))).flatMap(s => T.filter(t => (!T.includes(G.tur) || G.tur === t) && s.st[t] && s.st[t] !== 'yok').map(t => ({ s, t, a: asama(s, t) })));
+  const [tt, per] = (G.tur || '').split(':');
+  const k = takiptekiler(d).filter(s => (!G.ekip || s.ekipAdi === G.ekip) && (!G.q || sade(s.n).includes(sade(G.q)))).flatMap(s => T.filter(t => (!tt || !T.includes(tt) || (tt === t && (!per || (per === 'A') === !!s.a))) && s.st[t] && s.st[t] !== 'yok').map(t => ({ s, t, a: asama(s, t) })));
   return `<section class="bant"><div class="ic"><div class="bas"><h2>İş akışı, ${donemAdi(d)}</h2><span class="mut">Kartı sürükleyin ya da oklarla ilerletin. Her kart bir beyannamedir.</span></div>
-  <div class="suz"><select id="ae" data-g="ekip" aria-label="Ekip">${secenek([['', 'Bütün ekipler'], ...ekipler(d).map(([a, l]) => [a, a])], G.ekip)}</select><select id="at" data-g="tur" aria-label="Beyanname türü">${secenek([['', 'Bütün beyannameler'], ...T.map(t => [t, turAdi(t, d)])], G.tur)}</select><input type="search" id="aq" data-g="q" placeholder="Mükellef ara" value="${kacis(G.q || '')}" aria-label="Ara"></div>
+  <div class="suz"><select id="ae" data-g="ekip" aria-label="Ekip">${secenek([['', 'Bütün ekipler'], ...ekipler(d).map(([a, l]) => [a, a])], G.ekip)}</select><select id="at" data-g="tur" aria-label="Beyanname türü">${secenek([['', 'Bütün beyannameler'], ...T.flatMap(t => t === 'muh' ? [['muh:A', 'Muhtasar ve SGK, aylık'], ['muh:3', 'Muhtasar ve SGK, 3 aylık']] : [[t, turAdi(t, d)]])], G.tur)}</select><input type="search" id="aq" data-g="q" placeholder="Mükellef ara" value="${kacis(G.q || '')}" aria-label="Ara"></div>
   <div class="pano">${SUTUN.map(([z, b, a], i) => { const x = k.filter(y => y.a === z), sn = G['ac_' + z] ? 9999 : 25;
-    return `<div class="sut" data-sut="${z}" style="--r:var(--${z === 'bildirildi' ? 'verildi' : z})"><header><span>${b}</span><b class="num">${x.length}</b></header><p>${a}</p>${x.slice(0, sn).map(({ s, t }) => `<div class="kart" draggable="true" data-id="${kacis(s.id)}" data-t="${t}" data-p="${d}">${adDugme(s)}<div class="alt"><span>${kacis(turAdi(t, d))}, ${kacis(s.ekipAdi)}</span>${i ? `<button class="ok" data-is="git" data-y="${SUTUN[i - 1][0]}" aria-label="Geri al: ${SUTUN[i - 1][1]}">←</button>` : ''}${i < 4 ? `<button class="ok" data-is="git" data-y="${SUTUN[i + 1][0]}" aria-label="İlerlet: ${SUTUN[i + 1][1]}">→</button>` : ''}</div>${z !== 'bildirildi' && (hamYazi(s, t)) && s.st[t] !== 'verildi' ? `<div class="kuc">${kacis(hamYazi(s, t))}</div>` : ''}</div>`).join('')}${x.length > sn ? `<button class="bosd" style="width:100%" data-is="hepsi" data-z="${z}">${x.length - sn} kart daha</button>` : ''}</div>`; }).join('')}</div></div></section>`;
+    return `<div class="sut" data-sut="${z}" style="--r:var(--${z === 'bildirildi' ? 'verildi' : z})"><header><span>${b}</span><b class="num">${x.length}</b></header><p>${a}</p>${x.slice(0, sn).map(({ s, t }) => `<div class="kart" draggable="true" data-id="${kacis(s.id)}" data-t="${t}" data-p="${d}">${adDugme(s)}<div class="alt"><span>${kacis(turAdi(t, d))}${t === 'muh' ? ' (' + muhAdi(s).toLocaleLowerCase('tr') + ')' : ''}, ${kacis(s.ekipAdi)}</span>${i ? `<button class="ok" data-is="git" data-y="${SUTUN[i - 1][0]}" aria-label="Geri al: ${SUTUN[i - 1][1]}">←</button>` : ''}${i < 4 ? `<button class="ok" data-is="git" data-y="${SUTUN[i + 1][0]}" aria-label="İlerlet: ${SUTUN[i + 1][1]}">→</button>` : ''}</div>${z !== 'bildirildi' && (hamYazi(s, t)) && s.st[t] !== 'verildi' ? `<div class="kuc">${kacis(hamYazi(s, t))}</div>` : ''}</div>`).join('')}${x.length > sn ? `<button class="bosd" style="width:100%" data-is="hepsi" data-z="${z}">${x.length - sn} kart daha</button>` : ''}</div>`; }).join('')}</div></div></section>`;
 }
 function tasi(id, t, z, d) {
   const s = satirBul(d, id), on = d + '|' + id + '|'; if (!s || asama(s, t) === z) return;
@@ -707,7 +718,7 @@ function yuk(d) {
   const kisi = a => Math.max(1, a.split('-').length), say = f => E.map(([a, l]) => Math.round(f(l, a) * 10) / 10);
   const M = [['Dosya', '', say(l => l.length)], ['Kişi başına dosya', 'Ekip adındaki kişi sayısına bölündü', say((l, a) => l.length / kisi(a))], ['Şahıs', '', say(l => l.filter(s => !s.sirket).length)], ['Şirket', '', say(l => l.filter(s => s.sirket).length)],
     ...(gp ? [0, 1].map(k => [`Geçici vergi, ${k ? 'şirket' : 'şahıs'}`, `${gecDonem(gp)}. dönem ${yilGoster(gp)}`, say((l, a) => kayitlar(gp, 'gv').filter(s => eM.get(guncel(s)?.id || s.id) === a && s.sirket === !!k).length)]) : []),
-    ...['gelir', 'kurumlar'].map(k => [`${k === 'gelir' ? 'Gelir' : 'Kurumlar'} vergisi ${acikYil()}`, k === 'gelir' ? 'Şahıs' : 'Şirket', say((l, a) => yilTablosu(acikYil()).filter(r => eM.get(r.id) === a && r.c[k] && r.c[k].z !== 'yok').length)]), ...(E.some(([, l]) => l.some(s => s.gk)) ? [['GEKAP mükellefi', '', say(l => l.filter(s => s.gk).length)]] : []), ['Aylık muhtasarlı', 'Her ay Muhtasar ve SGK verilen', say(l => l.filter(s => s.a).length)],
+    ...['gelir', 'kurumlar'].map(k => [`${k === 'gelir' ? 'Gelir' : 'Kurumlar'} vergisi ${acikYil()}`, k === 'gelir' ? 'Şahıs' : 'Şirket', say((l, a) => yilTablosu(acikYil()).filter(r => eM.get(r.id) === a && r.c[k] && r.c[k].z !== 'yok').length)]), ...(E.some(([, l]) => l.some(s => s.gk)) ? [['GEKAP mükellefi', '', say(l => l.filter(s => s.gk).length)]] : []), ['Muhtasar ve SGK, aylık', 'Her ay veren', say(l => l.filter(s => s.a).length)], ['Muhtasar ve SGK, 3 aylık', '3 ayda bir veren', say(l => l.filter(s => !s.a).length)],
     ['KDV 2 verilen', 'Bu dönem', say(l => l.filter(s => s.st.kdv2 && s.st.kdv2 !== 'yok').length)], ['E-defter, aylık', 'Her ay yükleyen', say((l, a) => L.filter(x => x.ekip === a && x.a).length)], ['E-defter, 3 aylık', '3 ayda bir yükleyen', say((l, a) => L.filter(x => x.ekip === a && !x.a).length)], ['Bu dönem beyanname', '', say(l => topla(l, s => s.ver.length + s.acik.length))],
     ['Kalan beyanname', '', say(l => topla(l, s => s.acik.length)), 1], ...(ig ? [['İş günü başına kalan', `KDV 1 son gününe ${ig} iş günü var`, say(l => topla(l, s => s.acik.length) / ig), 1]] : [])];
   return `<section class="bant"><div class="ic"><div class="bas"><h2>Ekiplerin yükü, ${donemAdi(d)}</h2><button class="bosd sag" data-is="ekipler">Ekipleri düzenle</button></div><div class="olcu" style="--n:${E.length}"><div class="h l">&nbsp;</div>${E.map(([a]) => `<div class="h">${kacis(a)}</div>`).join('')}
@@ -741,7 +752,7 @@ function isiHaritasi(t) {
 
 /* ================= E-defter ================= */
 const defGercek = () => Object.keys(S.veri?.defter || {}).map(Number).sort();
-const defYillari = () => { const g = defGercek(), l = []; if (g.length) for (let y = g[0]; y <= Math.max(+SON_DONEM.slice(0, 4), g.at(-1)); y++) l.push(y); return l; };
+const defYillari = () => { const g = defGercek(), l = []; if (g.length) for (let y = g[0]; y <= Math.max(SON_YIL, g.at(-1)); y++) l.push(y); return l; };
 const defYil = () => defYillari().includes(G.dyil) ? G.dyil : defYillari().includes(+G.donem?.slice(0, 4)) ? +G.donem.slice(0, 4) : defGercek().at(-1);
 /* Listesi olmayan yıl, önceki yılın kapanmamış mükelleflerinden boş olarak kurulur. */
 function defterler(y = defGercek().includes(+simdi().slice(0, 4)) ? +simdi().slice(0, 4) : defGercek().at(-1)) {
@@ -805,6 +816,11 @@ function ekipMenu(b, id) {
   k.innerHTML = `<small>Ekipler</small>${E.map(dug).join('')}<small>Tek kişi</small><div class="tekler">${kisiler().filter(x => !E.includes(x)).map(dug).join('')}</div>${kap ? `<small>Listeden çıkar</small>${dug('g:' + kap)}` : ''}`;
   kutuYerlestir(k, b); k.onclick = e => { const x = e.target.closest('[data-v]'); if (!x) return; secKapat(); degistir(atama(d, [id], x.dataset.v), `${gorAd(s)}: ${atamaAdi(x.dataset.v)}`); };
 }
+function muhMenu(b, id) {
+  secKapat(); const d = G.donem, s = satirBul(d, id), k = document.createElement('div'); k.id = 'sec'; k._d = b;
+  k.innerHTML = `<small>Muhtasar ve SGK dönemi</small>${[[1, 'Aylık'], [0, '3 aylık']].map(([v, a]) => `<button data-v="${v}" aria-pressed="${!!s.a === !!v}">${a}</button>`).join('')}<small>${donemAdi(d)} döneminden başlar, sonraki aylara geçer.</small>`;
+  kutuYerlestir(k, b); k.onclick = e => { const x = e.target.closest('[data-v]'); if (!x) return; secKapat(); degistir([[`${d}|${id}|a`, +x.dataset.v]], `${gorAd(s)}: Muhtasar ve SGK ${x.textContent.toLocaleLowerCase('tr')}`); };
+}
 const secili = new Set();
 function topluCiz() {
   const b = $('#toplu'); if (!b) return; b.hidden = !secili.size; if (!secili.size) return;
@@ -818,13 +834,13 @@ function yanCiz() {
   if (acik === 'ekip') { y.innerHTML = ekipPenceresi(d); return; }
   const sec = v => ekipOption(d, v);
   const kn = v => { const k = [...new Set(['WHATSAP', 'TABLO', 'KENDİSİ', ...(v ? [buyuk(v)] : [])])]; return secenek([['', 'Seçilmedi'], ...k.map(x => [x, kanalAdi(x)])], v ? buyuk(v) : ''); };
-  if (acik === '+') { y.innerHTML = `<header><h2>Mükellef ekle, ${donemAdi(d)}</h2><button class="bosd" data-is="kapat">Kapat</button></header><form class="form" id="yeniForm" style="margin-top:16px"><label class="tam">Ünvan<input id="y-ad" required autocomplete="off"></label><label>Ekip<select id="y-e">${sec('')}</select></label><label>Bildirim yolu<select id="y-k">${kn('')}</select></label><label class="cek"><input type="checkbox" id="y-a"> Aylık muhtasar</label><label class="tam">Not<textarea id="y-n"></textarea></label><button class="dolu tam">Ekle</button></form>`; return; }
+  if (acik === '+') { y.innerHTML = `<header><h2>Mükellef ekle, ${donemAdi(d)}</h2><button class="bosd" data-is="kapat">Kapat</button></header><form class="form" id="yeniForm" style="margin-top:16px"><label class="tam">Ünvan<input id="y-ad" required autocomplete="off"></label><label>Ekip<select id="y-e">${sec('')}</select></label><label>Bildirim yolu<select id="y-k">${kn('')}</select></label><label>Muhtasar ve SGK<select id="y-a">${secenek([['0', '3 aylık'], ['1', 'Aylık']], '0')}</select></label><label class="tam">Not<textarea id="y-n"></textarea></label><button class="dolu tam">Ekle</button></form>`; return; }
   const gec = donemler().filter(p => p <= (d > simdi() ? d : simdi())).map(p => { const l = satirlar(p); return [p, l.find(x => x.id === s.id) || esle(s.n, l, x => x.n)]; }).filter(x => x[1]).reverse(), T = TUR.map(t => t[0]).filter(t => t !== 'gv' && gec.some(([, x]) => x.st[t] && x.st[t] !== 'yok'));
-  const df = defterler().find(x => x.kisi === s.id), gid = guncel(s)?.id || s.id, yb = yillar().filter(y => y <= Math.max(acikYil(), yilGoster(d))).map(y => [y, yilTablosu(y).find(r => r.id === gid)]).filter(x => x[1]).reverse(), dv = df && !df.g ? (df.a ? 'A' : '3A') : '';
-  y.innerHTML = `<header><div><h2>${kacis(gorAd(s))}</h2><p class="mut">${s.sirket ? 'Şirket' : 'Şahıs'}, ${s.a ? 'aylık' : '3 aylık'} muhtasar${df ? `, e-defter ${df.a ? 'aylık' : '3 aylık'}` : ''}${df?.muhur ? `, mali mühür ${trTarih(df.muhur)}` : ''}</p></div><button class="bosd" data-is="kapat">Kapat</button></header>
-  <section><h3 style="margin-bottom:12px">${donemAdi(d)}</h3><div class="turs">${TUR.filter(([t]) => ['diger', 'gekap'].includes(t) ? s.st[t] || ayTurleri(d).includes(t) : ayTurleri(d).includes(t)).map(([t]) => { const x = s.t[t] ? null : s.x[t]; return `<span>${kacis(turAdi(t, d))}</span><span style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center">${cip(s, t, d)}${s.st[t] === 'verildi' ? `<label class="cek" style="display:flex;gap:7px;align-items:center;font-size:14px"><input type="checkbox" data-bl="${t}"${s.bil[t] ? ' checked' : ''}> Bildirildi</label>` : ''}</span>${x?.y || x?.p ? `<small>Excel: ${kacis([x.y, x.p].filter(Boolean).map(yaz).join(', '))}</small>` : ''}`; }).join('')}</div></section>
-  ${yb.length ? `<section><h3>Geçici ve yıllık vergiler</h3><div class="scroll"><table class="gecmis"><tr><th>Yıl</th>${CEYREK.map((c, i) => `<th>Geçici ${i + 1}</th>`).join('')}<th>${s.sirket ? 'Kurumlar' : 'Gelir'}</th></tr>${yb.map(([y, r]) => `<tr><td>${y}</td>${['g1', 'g2', 'g3', 'g4'].map(k => r.c[k]).concat(r.c.kurumlar || r.c.gelir).map(c => `<td>${c ? cip(c.s, 'gv', c.p) : ''}</td>`).join('')}</tr>`).join('')}</table></div></section>` : ''}
-  <section class="form"><label class="tam">Ünvan<input id="m-ad" data-ad="${kacis(s.id)}" value="${kacis(gorAd(s))}"></label><label>Ekip<select id="m-e" data-alan="e">${sec(s.e ? buyuk(s.e) : s.g ? 'g:' + s.g : '')}</select></label><label>Bildirim yolu<select id="m-k" data-alan="k">${kn(s.k)}</select></label><label class="cek tam"><input type="checkbox" id="m-a" data-alan="a"${s.a ? ' checked' : ''}> Muhtasar her ay veriliyor</label><label class="cek tam"><input type="checkbox" id="m-gk" data-alan="gk"${s.gk ? ' checked' : ''}> GEKAP mükellefi, 3 ayda bir verir</label><label>E-defter<select id="m-de" data-de="${kacis(s.id)}">${secenek([['', 'Yok'], ['A', 'Aylık yükler'], ['3A', '3 aylık yükler']], dv)}</select></label><label class="tam">Not<textarea id="m-not" data-alan="not">${kacis(notu(s))}</textarea></label></section>
+  const df = defterler().find(x => x.kisi === s.id), gid = guncel(s)?.id || s.id, yb = yillar().map(y => [y, yilTablosu(y).find(r => r.id === gid)]).filter(x => x[1]).reverse(), dv = df && !df.g ? (df.a ? 'A' : '3A') : '';
+  y.innerHTML = `<header><div><h2>${kacis(gorAd(s))}</h2><p class="mut">${s.sirket ? 'Şirket' : 'Şahıs'}, muhtasar ${s.a ? 'aylık' : '3 aylık'}${df ? `, e-defter ${df.a ? 'aylık' : '3 aylık'}` : ''}${df?.muhur ? `, mali mühür ${trTarih(df.muhur)}` : ''}</p></div><button class="bosd" data-is="kapat">Kapat</button></header>
+  <section><h3 style="margin-bottom:12px">${donemAdi(d)}</h3><div class="turs">${TUR.filter(([t]) => ['diger', 'gekap'].includes(t) ? s.st[t] || ayTurleri(d).includes(t) : ayTurleri(d).includes(t)).map(([t]) => { const x = s.t[t] ? null : s.x[t]; return `<span>${kacis(turAdi(t, d))}${t === 'muh' ? `<small class="tipi">${muhAdi(s)}</small>` : ''}</span><span style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center">${cip(s, t, d)}${s.st[t] === 'verildi' ? `<label class="cek" style="display:flex;gap:7px;align-items:center;font-size:14px"><input type="checkbox" data-bl="${t}"${s.bil[t] ? ' checked' : ''}> Bildirildi</label>` : ''}</span>${x?.y || x?.p ? `<small>Excel: ${kacis([x.y, x.p].filter(Boolean).map(yaz).join(', '))}</small>` : ''}`; }).join('')}</div></section>
+  ${yb.length ? `<section><h3>Geçici ve yıllık vergiler</h3><div class="scroll"><table class="gecmis"><tr><th>Yıl</th>${CEYREK.map((c, i) => `<th>Geçici ${i + 1}</th>`).join('')}<th>${s.sirket ? 'Kurumlar' : 'Gelir'}</th></tr>${yb.map(([y, r]) => `<tr><td>${y}</td>${['g1', 'g2', 'g3', 'g4'].map(k => r.c[k]).concat(r.c.kurumlar || r.c.gelir).map(c => `<td>${c ? cip(c.s, 'gv', c.p).replace(/>(\d\d\.\d\d)\.\d{4}/, '>$1') : ''}</td>`).join('')}</tr>`).join('')}</table></div></section>` : ''}
+  <section class="form"><label class="tam">Ünvan<input id="m-ad" data-ad="${kacis(s.id)}" value="${kacis(gorAd(s))}"></label><label>Ekip<select id="m-e" data-alan="e">${sec(s.e ? buyuk(s.e) : s.g ? 'g:' + s.g : '')}</select></label><label>Bildirim yolu<select id="m-k" data-alan="k">${kn(s.k)}</select></label><label>Muhtasar ve SGK<select id="m-a" data-alan="a" data-sayi="1">${secenek([['1', 'Aylık'], ['0', '3 aylık']], s.a ? '1' : '0')}</select></label><label class="cek tam"><input type="checkbox" id="m-gk" data-alan="gk"${s.gk ? ' checked' : ''}> GEKAP mükellefi, 3 ayda bir verir</label><label>E-defter<select id="m-de" data-de="${kacis(s.id)}">${secenek([['', 'Yok'], ['A', 'Aylık yükler'], ['3A', '3 aylık yükler']], dv)}</select></label><label class="tam">Not<textarea id="m-not" data-alan="not">${kacis(notu(s))}</textarea></label></section>
   <section><h3>Geçmiş dönemler</h3><div class="scroll"><table class="gecmis"><tr><th>Dönem</th><th>Ekip</th>${T.map(t => `<th>${TUR.find(x => x[0] === t)[1]}</th>`).join('')}</tr>${gec.map(([p, x]) => `<tr><td>${donemAdi(p)}</td><td>${x.e || x.g ? kacis(x.ekipAdi) : '–'}</td>${T.map(t => `<td>${x.st[t] ? `<span class="cip" data-d="${x.st[t]}">${kacis(hamYazi(x, t) || (x.st[t] === 'yok' ? 'Yok' : DURUM[x.st[t]]))}</span>` : ''}</td>`).join('')}</tr>`).join('')}</table></div></section>`;
 }
 function secKutu(dugme, id, t) {
@@ -905,7 +921,7 @@ function ciz() {
   $('#ky').textContent = 'Şu anki kaynak: ' + (S.veri.kaynak || '');
   if (G.ekip && a !== 'edefter' && !satirlar(G.donem).some(s => s.ekipAdi === G.ekip)) G.ekip = '';
   const f = document.activeElement?.id, ac = [...document.querySelectorAll('main details')].map(x => x.open), kay = [$('.pano')?.scrollLeft, $('#yan').scrollTop, $('main .scroll')?.scrollLeft], im = document.activeElement?.selectionStart;
-  const ay = $('main').dataset.s === a; $('main').classList.toggle('ileri', G.donem > simdi() && ['ozet', 'dosyalar', 'akis'].includes(a)); $('main').innerHTML = SAYFA[a][1](G.donem); $('main').dataset.s = a;
+  const ay = $('main').dataset.s === a; $('main').innerHTML = SAYFA[a][1](G.donem); $('main').dataset.s = a;
   if (ay) document.querySelectorAll('main details').forEach((x, i) => x.open = !!ac[i]);
   if (a === 'dosyalar') listeCiz(G.donem); if (a === 'yuk') { sutunCiz(); gozcu.disconnect(); gozcu.observe($('#sutunlar')); }
   $('nav [aria-current]').scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -916,6 +932,7 @@ const listele = () => sayfaAdi() === 'dosyalar' ? listeCiz(G.donem) : ciz();
 const gozcu = new ResizeObserver(() => sutunCiz());
 const dosyaSec = (tip, f) => { const i = document.createElement('input'); i.type = 'file'; i.accept = tip; i.onchange = () => i.files[0] && f(i.files[0]); i.click(); };
 const IS = {
+  muhper: b => $('#sec')?._d === b ? secKapat() : muhMenu(b, b.dataset.id),
   ekipler: () => { acik = 'ekip'; yanCiz(); $('#yan').scrollTop = 0; $('#yan [data-is=kapat]').focus(); }, ekipmenu: b => $('#sec')?._d === b ? secKapat() : ekipMenu(b, b.dataset.id),
   topluata: () => { const v = $('#toplu-e').value, ids = [...secili]; secili.clear(); degistir(atama(G.donem, ids, v), `${ids.length} dosya ${atamaAdi(v)} ekibine verildi`); }, topluiptal: () => { secili.clear(); listeCiz(G.donem); },
   gerial: geriAl, excel: () => dosyaSec('.xlsx', excelAl), yedekyukle: () => dosyaSec('.json', yedekYukle), yedek: yedekAl, xlsx: excelYaz, adim: b => { const D = donemler(); G.donem = D[D.indexOf(G.donem) + +b.dataset.n] || G.donem; acik = null; secili.clear(); sakla(); ciz(); }, dyil: b => { G.dyil = +b.dataset.y; sakla(); ciz(); }, yazdir: () => print(),
@@ -927,7 +944,7 @@ const IS = {
   git: b => { const k = b.closest('.kart').dataset; tasi(k.id, k.t, b.dataset.y, k.p); }, hepsi: b => { G['ac_' + b.dataset.z] = 1; ciz(); }, isi: b => { G.isi = b.dataset.t; sakla(); ciz(); },
   def: b => { const y = defYil(), x = defterler(y).find(z => z.id === b.dataset.id), z = defDurum(x.m[b.dataset.i]), v = z === '' || z === 'yazi' ? '+' : z === 'var' ? 'YOK' : ''; degistir([[`E${y}|${x.id}|${b.dataset.i}`, v]], `${gorAd(x)}, ${AYLAR[b.dataset.i]}: ${v === '+' ? 'yüklendi' : v ? 'yok' : 'boş'}`); },
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-is]'); if (!e.target.closest('#sec') && !['cip', 'ekipmenu'].includes(b?.dataset.is)) secKapat(); if (!e.target.closest('.menu summary')) $('.menu').open = false; if (b) IS[b.dataset.is](b); else if (e.target.matches('.perde')) IS.kapat(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-is]'); if (!e.target.closest('#sec') && !['cip', 'ekipmenu', 'muhper'].includes(b?.dataset.is)) secKapat(); if (!e.target.closest('.menu summary')) $('.menu').open = false; if (b) IS[b.dataset.is](b); else if (e.target.matches('.perde')) IS.kapat(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#sec')) secKapat(); else IS.kapat(); $('.menu').open = false; } });
 document.addEventListener('input', e => { const g = e.target.dataset.g; if (!g || e.target.type !== 'search') return; G[g] = e.target.value; sakla(); listele(); });
 document.addEventListener('change', e => { const x = e.target, k = x.dataset, d = G.donem;
@@ -941,13 +958,13 @@ document.addEventListener('change', e => { const x = e.target, k = x.dataset, d 
   else if (k.mm) degistir([[`E${defYil()}|${k.mm}|mm`, x.value]], 'Mali mühür tarihi kaydedildi');
   else if (k.ad) { if (x.value.trim()) degistir([['AD|' + k.ad, x.value.trim()]], 'Ünvan kaydedildi'); }
   else if ('de' in k) degistir([['DE|' + k.de, x.value]], 'E-defter tercihi kaydedildi');
-  else if (k.alan) { const on = `${d}|${acik}|`, v = x.type === 'checkbox' ? (x.checked ? 1 : 0) : x.value; degistir(k.alan === 'e' ? (v.startsWith('g:') ? [[on + 'e', ''], [on + 'g', v.slice(2)]] : [[on + 'e', v], [on + 'g', '']]) : [[on + k.alan, v]], 'Kaydedildi'); } });
+  else if (k.alan) { const on = `${d}|${acik}|`, v = x.type === 'checkbox' ? (x.checked ? 1 : 0) : k.sayi ? +x.value : x.value; degistir(k.alan === 'e' ? (v.startsWith('g:') ? [[on + 'e', ''], [on + 'g', v.slice(2)]] : [[on + 'e', v], [on + 'g', '']]) : [[on + k.alan, v]], 'Kaydedildi'); } });
 document.addEventListener('submit', e => { const f = e.target.id, d = G.donem; if (!['aktarForm', 'ekipForm', 'kisiForm'].includes(f)) return; e.preventDefault();
   if (f === 'kisiForm') { const a = buyuk($('#yk-ad').value).replace(/-/g, ' '); if (a) degistir([['KI|' + a, 1]], isimle(a) + ' eklendi'); }
   else if (f === 'ekipForm') { const y = [...new Set([$('#ye-1').value, $('#ye-2').value].filter(Boolean))].join('-'); if (ekipListesi(d).some(x => x[0] === y)) bilgi(`${isimle(y)} ekibi zaten var`); else if (y) degistir([['EK|' + y, 1]], isimle(y) + ' ekibi kuruldu'); }
   else { const a = $('#ak-a').value, b = $('#ak-b').value, t = $('#ak-t').value, ids = takiptekiler(d).filter(s => buyuk(s.e) === a && (!t || (t === 'sirket') === s.sirket)).map(s => s.id); if (a === b || !ids.length) bilgi('Aktarılacak dosya yok'); else degistir(atama(d, ids, b), `${ids.length} dosya ${isimle(a)} ekibinden ${isimle(b)} ekibine geçti`); } });
 document.addEventListener('submit', e => { if (e.target.id !== 'yeniForm') return; e.preventDefault(); const ad = $('#y-ad').value.trim(), d = G.donem, ev = $('#y-e').value; if (!ad) return; let id = kimlik(ad), n = 1; while (satirlar(d).some(s => s.id === id)) id = kimlik(ad) + '~' + ++n;
-  const s = { id, n: ad.toLocaleUpperCase('tr') }; if (ev.startsWith('g:')) s.g = ev.slice(2); else if (ev) s.e = ev; if ($('#y-k').value) s.k = $('#y-k').value; if ($('#y-a').checked) s.a = 1; if ($('#y-n').value) s.not = $('#y-n').value;
+  const s = { id, n: ad.toLocaleUpperCase('tr') }; if (ev.startsWith('g:')) s.g = ev.slice(2); else if (ev) s.e = ev; if ($('#y-k').value) s.k = $('#y-k').value; if ($('#y-a').value === '1') s.a = 1; if ($('#y-n').value) s.not = $('#y-n').value;
   if (ad !== ad.toLocaleUpperCase('tr')) S.deg['AD|' + id] = { v: ad, t: Date.now() };
   S.ek.push({ d, s }); onbellek = {}; sakla(); acik = null; ciz(); bilgi(gorAd(s) + ' eklendi'); });
 let surukle; document.addEventListener('dragstart', e => { const k = e.target.closest?.('.kart'); if (k) { surukle = { ...k.dataset }; e.dataTransfer.setData('text/plain', k.dataset.id); e.dataTransfer.effectAllowed = 'move'; } });
