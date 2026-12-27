@@ -168,7 +168,21 @@ Bunlar, bayrağın kendisinin değil, denetçi incelemesinin karar verdiğini g�
 - Tedarikçi bazlı Benford testi küçük örneklerde güvenilmezdir. Bu yüzden n ≥ 30 ve χ² p < 0,001 şartı aranır.
 - Tüm kişi ve şirket adları kurgusaldır.
 
-## 9. Kaynakça
+## 9. Vezne paneli görünüm katmanı (`vezne_paneli/`)
+
+Tek dosyalık vezne takip panelinin v2.9 sürümüne v3.0 "Cam & Ada" tasarımını uygular. Hesaplama koduna dokunmaz.
+
+```bash
+python vezne_paneli/derle.py Vezne_Yonetim_Paneli_v2.9.html Vezne_Yonetim_Paneli_v3.0.html
+```
+
+```bash
+node vezne_paneli/dogrula.js Vezne_Yonetim_Paneli_v2.9.html Vezne_Yonetim_Paneli_v3.0.html
+```
+
+`dogrula.js` (Playwright gerekir) iki sürümün tüm ekranlarını karşılaştırır ve yeni etkileşimleri dener. Panel HTML dosyaları gerçek personel ve tahsilat verisi taşıdığı için `.gitignore` ile dışarıda tutulur.
+
+## 10. Kaynakça
 ACFE *Report to the Nations* ve *Fraud Tree* · Nigrini, M. (2012) *Benford's Law*, Wiley · IIA GTAG 13 & 16 · ISA 240, 500, 520 · COSO 2013 · Liu, Ting & Zhou (2008) *Isolation Forest* · GİB VKN ve NVİ TCKN algoritmaları · ISO 13616 (IBAN).
 
 ## Dizin yapısı
@@ -184,6 +198,10 @@ src/
   yeniden_hesapla.py LibreOffice ile kopya üzerinde yeniden hesaplama
   testler.py         test kütüphanesi (tek kaynak)
   ortak.py           VKN/TCKN/IBAN algoritmaları, normalizasyon
+vezne_paneli/
+  derle.py           v2.9 HTML → v3.0 HTML
+  tasarim.css/.js    görünüm ve etkileşim katmanı
+  dogrula.js         sürüm karşılaştırma ve etkileşim testi
 veri/                ERP verisi (CSV) + gercek_anomaliler.csv
 dis_veri/            kazınan dış veri + yedek/
 cikti/               Hile_Denetim_Modeli.xlsx, dogrulama_raporu.md, py_*.csv

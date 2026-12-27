@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .venv/
 ~$*.xlsx
+
+# Gerçek personel ve tahsilat verisi taşır, depoya girmez
+*Vezne_Yonetim_Paneli*.html
