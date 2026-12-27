@@ -195,11 +195,14 @@ cikti/               Hile_Denetim_Modeli.xlsx, dogrulama_raporu.md, py_*.csv
 
 `takip/mukellef-takip.html`, muhasebe ofisinin aylık takip Excel'ini okuyan tek dosyalık bir ekrandır. Tarayıcıda çift tıklayarak açılır; kurulum ve internet gerektirmez, yüklenen dosya bilgisayardan çıkmaz.
 
+Arayüz koyu cam kartlardan oluşur, açık görünüme menüden geçilir. Geçişler tarayıcının kendi animasyonlarıyla yapılır; işletim sisteminde "hareketi azalt" açıksa kapanır. Yazı tipi Urbanist (SIL OFL 1.1) dosyanın içine gömülüdür.
+
 | Sayfa | İçerik |
 |---|---|
-| Özet | Ekip başına dosya, biten ve kalan; seçili ayın beyannameleri ve e-defterleri; yaklaşan günler; kontrol edilmesi gerekenler |
+| Özet | Ekip başına dosya, biten ve kalan; seçili ayın beyannameleri ve e-defterleri; yaklaşan günler; dönemlere göre eğri; kalanların türe dağılımı |
 | Dosyalar | Seçilen ayın beyanname türleri; arama, süzgeç, sıralama, durum ve bildirim işaretleme, tek tek ya da toplu ekip değiştirme |
-| İş akışı | Bekliyor, İşlemde, Hazır, Verildi, Bildirildi sütunlarında beyanname kartları |
+| Dosyalar, İş akışı sekmesi | Bekliyor, İşlemde, Hazır, Verildi, Bildirildi sütunlarında beyanname kartları |
+| Dosyalar, Kontrol edilecekler sekmesi | Eksik bildirimler, mali mühür süreleri, atanmamış ekipler, eski dönemlerde açık kalanlar |
 | İş yükü | Ekip karşılaştırması, dönemlere ve günlere göre yoğunluk |
 | Vergi takvimi | 2027 ve 2028 için bütün son günler, hafta sonu ve resmî tatil kaymalarıyla; kalan dosya sayısı ve ilgili döneme geçiş |
 | E-defter | 2025-2028 yılları için ay ay yükleme, aylık ve 3 aylık ayrımı, mali mühür bitiş tarihleri |
