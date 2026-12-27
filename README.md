@@ -198,7 +198,8 @@ cikti/               Hile_Denetim_Modeli.xlsx, dogrulama_raporu.md, py_*.csv
 | Sayfa | İçerik |
 |---|---|
 | Özet | Ekip başına dosya, biten ve kalan; son günler; kalan dosyalar; kontrol edilmesi gerekenler |
-| Dosyalar | Arama, süzgeç, durum ve bildirim işaretleme, mükellef geçmişi |
+| Dosyalar | Arama, süzgeç, şirkete ve ekibe göre sıralama, durum ve bildirim işaretleme, mükellef geçmişi |
+| Gelir ve kurumlar | Yıllık beyannameler, ekip ve mükellef bazında; gelir Şubat, kurumlar Mart dönem sayfasından okunur |
 | İş akışı | Bekliyor, İşlemde, Hazır, Verildi, Bildirildi sütunlarında beyanname kartları |
 | İş yükü | Ekip karşılaştırması, dönemlere ve günlere göre yoğunluk |
 | E-defter | Ay ay yükleme ve mali mühür bitiş tarihleri |
