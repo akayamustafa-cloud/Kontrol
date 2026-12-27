@@ -197,12 +197,13 @@ cikti/               Hile_Denetim_Modeli.xlsx, dogrulama_raporu.md, py_*.csv
 
 | Sayfa | İçerik |
 |---|---|
-| Özet | Ekip başına dosya, biten ve kalan; beyannameler, geçici ve yıllık vergiler ile e-defterlerin ekip, şahıs ve şirket dağılımı; son günler; kontrol edilmesi gerekenler |
-| Dosyalar | Seçilen ayın beyanname türleri; arama, süzgeç, şirkete ve ekibe göre sıralama, durum ve bildirim işaretleme |
-| Geçici, gelir, kurumlar | Dört geçici vergi dönemi ile yıllık beyannameler, mükellef başına tek satır |
+| Özet | Ekip başına dosya, biten ve kalan; seçili ayın beyannameleri ve e-defterleri; yaklaşan günler; kontrol edilmesi gerekenler |
+| Dosyalar | Seçilen ayın beyanname türleri; arama, süzgeç, sıralama, durum ve bildirim işaretleme, tek tek ya da toplu ekip değiştirme |
 | İş akışı | Bekliyor, İşlemde, Hazır, Verildi, Bildirildi sütunlarında beyanname kartları |
 | İş yükü | Ekip karşılaştırması, dönemlere ve günlere göre yoğunluk |
-| E-defter | 2025-2028 yılları için ay ay yükleme ve mali mühür bitiş tarihleri |
+| E-defter | 2025-2028 yılları için ay ay yükleme, aylık ve 3 aylık ayrımı, mali mühür bitiş tarihleri |
+
+"Ekipleri düzenle" penceresinden ekipteki kişiler tek tek değiştirilir, tek kişilik ya da ikili yeni ekip kurulur, dosyalar ekipler arasında aktarılır. Excel'deki büyük harfli ünvan ve notlar ekranda yazım kurallarına göre gösterilir, Excel çıktısı özgün yazımı korur.
 
 Dönemler Aralık 2028'e kadar açıktır. Excel'de sayfası olmayan ay, bir önceki ayın listesinden türetilir: ekip, bildirim yolu, not ve GEKAP işareti ileri taşınır, durum işaretleri boş gelir. Geçici vergi 1, 4, 7 ve 10. ay, gelir vergisi 2. ay, kurumlar vergisi 3. ay, GEKAP 3, 6, 9 ve 12. ay döneminde izlenir.
 
