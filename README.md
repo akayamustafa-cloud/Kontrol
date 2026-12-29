@@ -205,6 +205,7 @@ Ay seçimi **beyannamenin verildiği aya** göredir: "Nisan 2027 (Mart dönemi)"
 | Dosyalar | Seçilen ayda verilecek beyannameler, basınca yalnızca o türün dosyaları; arama, süzgeç, sıralama, durum ve bildirim işaretleme, tek tek ya da toplu ekip değiştirme |
 | Dosyalar, İş akışı sekmesi | Bekliyor, İşlemde, Hazır, Verildi, Bildirildi sütunlarında beyanname kartları |
 | Dosyalar, Kontrol edilecekler sekmesi | Eksik bildirimler, mali mühür süreleri, atanmamış ekipler, eski aylarda açık kalanlar |
+| Dosyalar, Son hareketler sekmesi | Kim, hangi dosyada, neyi işaretledi; kişiye göre süzme |
 | İş yükü | Ekip karşılaştırması, aylara ve günlere göre yoğunluk |
 | Vergi takvimi | 2027 ve 2028 için bütün son günler, hafta sonu ve resmî tatil kaymalarıyla; kalan dosya sayısı ve ilgili aya geçiş |
 | E-defter | 2025-2028 yılları için ay ay yükleme, aylık ve 3 aylık ayrımı, mali mühür bitiş tarihleri |
@@ -215,6 +216,21 @@ Son günler yasal günden hesaplanır, tatile gelirse ilk iş gününe kaydırı
 
 Aylar Nisan 2029'a kadar açıktır; böylece 2028 yılının son geçici vergisi ile gelir ve kurumlar vergisi beyannameleri de izlenir. Muhtasar ve SGK dönemi (aylık ya da 3 aylık) firma bazında tutulur. Excel'de sayfası olmayan ay, bir önceki ayın listesinden türetilir: ekip, bildirim yolu, not ve GEKAP işareti ileri taşınır, durum işaretleri boş gelir. Geçici vergi Şubat, Mayıs, Ağustos ve Kasım'da; gelir vergisi Mart'ta; kurumlar vergisi Nisan'da; GEKAP ve 3 aylık muhtasar Ocak, Nisan, Temmuz ve Ekim'de gelir.
 
-Excel'de dönem sayfaları `11-2026`, e-defter sayfası `EDEFTER 2026` biçiminde adlandırılmalıdır. İşaretler açılan tarayıcıda saklanır; "Yedek indir" ile başka bilgisayara taşınır.
+Excel'de dönem sayfaları `11-2026`, e-defter sayfası `EDEFTER 2026` biçiminde adlandırılmalıdır. İşaretler açılan tarayıcıda saklanır; "Yedek indir" ile başka bilgisayara taşınır ya da aşağıdaki gibi ortak klasörde paylaşılır.
+
+### Birden fazla kişiyle kullanım
+
+HTML dosyası ofisin ortak ağ klasörüne konur, herkes oradan Chrome ya da Edge ile açar. "Ortak çalışma" penceresinden ad ve klasör bir kez seçilir; sonraki açılışlarda tarayıcı yalnızca izin sorar. Sunucu ve internet gerekmez, File System Access API kullanılır.
+
+Uygulama seçilen klasörde `mukellef-kayitlari` klasörünü kurar:
+
+| Dosya | İçerik |
+|---|---|
+| `isaretler-<cihaz>.json` | O bilgisayarın yaptığı işaretler. Yalnızca o bilgisayar yazar, herkes okur |
+| `aktif-<cihaz>.json` | Kimin açık olduğu ve hangi dosyaya baktığı |
+| `liste-<zaman>-<cihaz>.json` | Ekrandan yüklenen Excel listesi, en yenisi geçerlidir |
+| `yedek-<gün>.json` | Günlük yedek, son 30 gün tutulur; "Yedek yükle ve birleştir" ile açılır |
+
+Klasör 3 saniyede bir okunur. Aynı kutuyu iki kişi değiştirirse sonra yapılan geçerli olur ve ilk işaretleyen uyarılır. Geri alma, başkasının sonradan değiştirdiği kutuya dokunmaz. Klasöre ulaşılamazsa işaretler bilgisayarda bekler, bağlantı gelince gönderilir. Kişi adı seçimdir, parola sorulmaz; erişim ağ klasörünün izinleriyle sınırlanır.
 
 **Mükellef verisi bu depoya konmaz.** Verili kopyalar `takip/gizli/` klasöründe tutulur ve `.gitignore` ile dışarıda bırakılır.
