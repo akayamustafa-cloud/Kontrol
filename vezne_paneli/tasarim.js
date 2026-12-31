@@ -1,7 +1,7 @@
   // ======================== v3.0 — CAM & ADA GÖRÜNÜM KATMANI ========================
   // Görünüm tercihi kişiseldir: ayrı anahtarda tutulur, yedek/sıfırlama verisini etkilemez.
   const GORUNUM_KEY = 'veznepro_gorunum_v1';
-  const GORUNUM_VARSAYILAN = { duvar: 'kure', vurgu: 'mavi', cam: 'buzlu', opak: false, ray: false };
+  const GORUNUM_VARSAYILAN = { duvar: 'kure', vurgu: 'mavi', cam: 'buzlu', opak: false, ray: false, tema: 'dark' };
   const azHareket = window.matchMedia('(prefers-reduced-motion: reduce)');
   const koyuSistem = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -81,7 +81,8 @@
   }
 
   function etkinTema() {
-    const t = state && state.settings ? state.settings.theme : 'dark';
+    // Girişten önce ayarlar şifrelidir; son tema görünüm tercihinden okunur
+    const t = state && state.settings ? state.settings.theme : gorunum.tema;
     if (t === 'auto') return koyuSistem.matches ? 'dark' : 'light';
     return t === 'light' ? 'light' : 'dark';
   }
@@ -110,6 +111,7 @@
   }
 
   function applyTheme() {
+    if (state && state.settings && gorunum.tema !== state.settings.theme) gorunumDegistir({ tema: state.settings.theme });
     const tema = etkinTema();
     document.documentElement.setAttribute('data-theme', tema);
     const sw = document.getElementById('themeSwitch');

@@ -1,13 +1,24 @@
 #!/usr/bin/env python3
-"""VeznePro v2.9 HTML dosyasına v3.0 "Cam & Ada" görünümünü ve v3.1 KPI & Risk Karnesi'ni uygular.
+"""VeznePro v2.9 HTML dosyasından v3.2'yi üretir: v3.0 "Cam & Ada" görünümü, v3.1 KPI & Risk
+Karnesi, v3.2 şifreli kasa. Çıktı tek dosyadır, hiçbir internet adresine bağlanmaz.
 
 Kullanım:  python vezne_paneli/derle.py Vezne_Yonetim_Paneli_v2.9.html [cikti.html]
+
+Gömülü veri dosya parolasıyla şifrelenir. Parola VEZNE_DOSYA_PAROLASI ortam değişkeninden
+okunur; yoksa güçlü bir parola üretilip bir kez ekrana yazılır. Gerekli paket: cryptography
 
 Her yama kaynakta tam bir kez eşleşmelidir; eşleşmezse derleme durur, dosya yazılmaz.
 Panel HTML'i gerçek personel ve tahsilat verisi taşır: depoya eklemeyin (.gitignore).
 """
+import base64
+import gzip
+import hashlib
+import json
+import os
 import re
+import secrets
 import sys
+import unicodedata
 from pathlib import Path
 
 KLASOR = Path(__file__).resolve().parent
@@ -140,7 +151,8 @@ ADA = """<div class="toast-bar" id="toastBar" role="status" aria-live="polite">
 
   """
 
-SURUM_NOTU = """<div>• <strong>v3.1</strong> — KPI &amp; Risk Karnesi: turnover, nakit ve kredi kartı, iptal talepleri, kasa noksan/fazla tutanakları ve suistimal göstergeleri tek sayfada; dikkat edilecek 10 personel, kalanlar göster/gizle; dört sayfalı birleşik Excel; veznedar kartına İşe Giriş ve Ayrılış tarihi</div>
+SURUM_NOTU = """<div>• <strong>v3.2</strong> — Şifreli kasa: gömülü veri ve tarayıcı kaydı AES-256 ile şifreli; içe aktarılan satırların tamamı kalıcı saklanıyor (önceki sürümlerde yenileyince siliniyordu); kaydedilemeyen değişiklik ve ikinci sekme uyarısı; şifreli yedek; dosya parolası değiştirme; Excel kütüphanesi ve yazı tipi dosyanın içinde, internet gerekmez</div>
+                <div>• <strong>v3.1</strong> — KPI &amp; Risk Karnesi: turnover, nakit ve kredi kartı, iptal talepleri, kasa noksan/fazla tutanakları ve suistimal göstergeleri tek sayfada; dikkat edilecek 10 personel, kalanlar göster/gizle; dört sayfalı birleşik Excel; veznedar kartına İşe Giriş ve Ayrılış tarihi</div>
                 <div>• <strong>v3.0</strong> — Cam &amp; Ada tasarımı: 10 duvar kâğıdı, 6 vurgu rengi, cam seviyesi ve otomatik tema (Görünüm kartı); ikon rayına daralan yüzen menü; bildirimler ve oturum kapanış sayacı için dinamik ada; Genel Bakış'ta mutabakat halkaları ve 24 günlük nakit çubukları; panoda yaylı sürükleme, Esc ile iptal ve "→" ile ilerletme</div>
                 """
 
@@ -151,14 +163,14 @@ def yama(h):
     stil = h[i:j]
     stil = re.sub(r"rgba\((?:59, 130, 246|37, 99, 235),", "rgba(var(--vurgu-rgb),", stil)
     stil = stil.replace("#60a5fa", "var(--vurgu-yazi)")
-    h = h[:i] + stil + oku("tasarim.css") + oku("kpi.css") + h[j:]
+    h = h[:i] + stil + oku("tasarim.css") + oku("kpi.css") + oku("kasa.css") + h[j:]
 
     # --- Sürüm ---
-    h = tek(h, "<title>VeznePro v2.9", "<title>VeznePro v3.1", "title")
-    h = tek(h, "const APP_VERSION = 'v2.9';", "const APP_VERSION = 'v3.1';", "APP_VERSION")
+    h = tek(h, "<title>VeznePro v2.9", "<title>VeznePro v3.2", "title")
+    h = tek(h, "const APP_VERSION = 'v2.9';", "const APP_VERSION = 'v3.2';", "APP_VERSION")
     for kimlik in ("authVersionTag", "appVersionTag"):
-        h = re.sub(rf'(id="{kimlik}"[^>]*>)v2\.9<', r"\1v3.1<", h, count=1)
-    h = tek(h, "Sürüm Geçmişi (Aktif: v2.9)", "Sürüm Geçmişi (Aktif: v3.1)", "sürüm başlığı")
+        h = re.sub(rf'(id="{kimlik}"[^>]*>)v2\.9<', r"\1v3.2<", h, count=1)
+    h = tek(h, "Sürüm Geçmişi (Aktif: v2.9)", "Sürüm Geçmişi (Aktif: v3.2)", "sürüm başlığı")
     h = tek(h, "<div>• <strong>v2.9</strong>", SURUM_NOTU + "<div>• <strong>v2.9</strong>", "sürüm notu")
 
     # --- Kenar menü ---
@@ -196,10 +208,10 @@ def yama(h):
     h = arasi(h, '<div class="toast-bar" id="toastBar"', "<script>", ADA, "ada")
 
     # --- Betik: eski işlevleri çıkar, katmanı BOOT öncesine ekle ---
-    for ad in ("showToast", "applyTheme", "bindKanbanPointerDnD"):
+    for ad in ("showToast", "applyTheme", "bindKanbanPointerDnD", "loadUsersDb", "saveUsersDb", "saveState", "attemptLogin"):
         h = fonksiyon_sil(h, ad)
     h = tek(h, "  // ======================== BOOT ========================",
-            oku("tasarim.js") + oku("kpi.js") + "  // ======================== BOOT ========================", "katman")
+            oku("tasarim.js") + oku("kpi.js") + oku("kasa.js") + "  // ======================== BOOT ========================", "katman")
     h = tek(h, "    wireEvents();\n    renderUserCard();", "    wireEvents();\n    kabukKur();\n    kpiKur();\n    renderUserCard();", "startApp")
     h = tek(h, "      else n.removeAttribute('aria-current');\n    });",
             "      else n.removeAttribute('aria-current');\n    });\n    kaydiriciyiGuncelle();\n    ipucuGizle();", "switchView")
@@ -307,16 +319,257 @@ def kpi_yama(h):
     return h.replace(alanlar, alanlar.replace("note }", "note, girisTarihi, cikisTarihi }"))
 
 
+DOSYA_FORMU = """<!-- DOSYA PAROLASI -->
+      <form id="dosyaForm" class="auth-form" style="display:none;" autocomplete="off" novalidate>
+        <div class="auth-heading">
+          <h2>Dosya Parolası</h2>
+          <p>Bu dosyadaki veriler şifrelidir. Parola bu bilgisayardaki ilk girişte sorulur, sonra kendi şifreniz yeter.</p>
+        </div>
+        <div class="form-group">
+          <label for="dosyaPass">Dosya Parolası</label>
+          <div class="auth-pass-wrap">
+            <input class="input" id="dosyaPass" type="password" autocomplete="off" spellcheck="false" required />
+            <button class="auth-eye-btn" id="dosyaTogglePass" type="button" title="Parolayı göster/gizle" aria-label="Parolayı göster veya gizle">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="auth-error" id="dosyaError" role="alert" style="display:none;"></div>
+        <button class="btn btn-primary auth-submit-btn" id="dosyaBtn" type="submit">Kilidi Aç</button>
+      </form>
+
+      """
+
+KASA_MODAL = """<div class="modal-backdrop" id="kasaModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="kasaModalBaslik">
+      <div class="modal-head"><h3 id="kasaModalBaslik"></h3><button class="icon-btn" data-close-modal type="button" style="width:30px;height:30px;" aria-label="Kapat">✕</button></div>
+      <form id="kasaForm" autocomplete="off" novalidate>
+        <div class="modal-body">
+          <p id="kasaModalAciklama"></p>
+          <div class="form-group"><label for="kasaParola">Dosya Parolası</label><input class="input" id="kasaParola" type="password" autocomplete="off" /></div>
+          <div id="kasaYeniAlan">
+            <div class="form-group"><label for="kasaYeni1">Yeni Parola <span class="auth-hint">(en az 12 karakter)</span></label><input class="input" id="kasaYeni1" type="password" autocomplete="new-password" /></div>
+            <div class="form-group"><label for="kasaYeni2">Yeni Parola Tekrar</label><input class="input" id="kasaYeni2" type="password" autocomplete="new-password" /></div>
+          </div>
+          <div class="auth-error" id="kasaModalHata" role="alert" style="display:none;"></div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-subtle" data-close-modal type="button">Vazgeç</button>
+          <button class="btn btn-primary" id="kasaModalTamam" type="submit"></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  """
+
+
+def cikar(h, bas, son, yeni, ad):
+    """bas ile son arasındaki metni yeni ile değiştirir, çıkarılan metni de döndürür."""
+    if h.count(bas) != 1:
+        raise YamaHatasi(f"[{ad}] başlangıç {h.count(bas)} kez bulundu.")
+    i = h.index(bas) + len(bas)
+    j = h.index(son, i)
+    return h[:i] + yeni + h[j:], h[i:j]
+
+
+def gomulu_js(metin):
+    """Kitaplığı <script> içine güvenle yerleştirir."""
+    return metin.replace("</script", "<\\/script").replace("<!--", "<\\!--")
+
+
+def parola_uret():
+    harf = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+    return "-".join("".join(secrets.choice(harf) for _ in range(4)) for _ in range(5))
+
+
+def sifrele(kod, parola):
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    tur = 600_000
+    b = lambda x: base64.b64encode(x).decode()
+    anahtar, tuz, iv1, iv2 = secrets.token_bytes(32), secrets.token_bytes(16), secrets.token_bytes(12), secrets.token_bytes(12)
+    kek = hashlib.pbkdf2_hmac("sha256", unicodedata.normalize("NFKC", parola).encode(), tuz, tur)
+    return json.dumps({
+        "v": 1,
+        "dosya": {"tuz": b(tuz), "tur": tur, "iv": b(iv1), "veri": b(AESGCM(kek).encrypt(iv1, anahtar, None))},
+        "iv": b(iv2),
+        "veri": b(AESGCM(anahtar).encrypt(iv2, gzip.compress(kod.encode(), 9, mtime=0), None)),
+    })
+
+
+def kasa_yama(h, parola):
+    """Gömülü veriyi şifreler, kaydı şifreli kasaya taşır, dış bağlantıları kaldırır."""
+    # --- Kişisel veri taşıyan her şey şifreli bölüme gider ---
+    i = h.index("<script>")
+    j = h.index("</script>", i)
+    if "window.VEZNE_SEED=" not in h[i:j]:
+        raise YamaHatasi("[veri] gömülü veri betiği bulunamadı.")
+    tohum = h[i + len("<script>"):j]
+    ekler = []
+    for ad, fn in (("avans", "createSeedAdvances"), ("desmer", "createSeedDesmer"), ("pos", "createSeedPosTerminals"), ("tutanaklar", "createSeedTutanaklar")):
+        h, govde = cikar(h, f"  function {fn}() {{", "\n  }\n", f" return tohumEk('{ad}', []);", fn)
+        ekler.append(f"{ad}:(function(){{{govde}\n}})()")
+    h, metin = cikar(h, "\n      adjustments: ", ",\n      advances: createSeedAdvances()", "tohumEk('duzeltme', [])", "düzeltmeler")
+    ekler.append("duzeltme:" + metin)
+    h, metin = cikar(h, "      posTerminals: createSeedPosTerminals(),\n      kanbanStage: ", ",\n      importHistory:", "tohumEk('pano', {})", "pano")
+    ekler.append("pano:" + metin)
+    i = h.index("<script>")
+    j = h.index("</script>", i)
+    kod = tohum + "\nwindow.VEZNE_SEED.ekler={" + ",\n".join(ekler) + "};"
+    h = h[:i] + '<script type="application/json" id="kasaVerisi">' + sifrele(kod, parola) + h[j:]
+    # Örnek şablon ve yer tutuculardaki gerçek ad ve bilgisayar adı
+    kisi = sorted(set(re.findall(r"'(\d{5,6})', '([^']+)', (?='[^']+ (?:Nakit|Kredi Kartı)'|\d)", h[h.index("function downloadSampleTemplate"):h.index("function exportMutabakatExcel")])))
+    if not kisi:
+        raise YamaHatasi(f"[şablon] örnek kişi bulunamadı.")
+    for n, (kod_, ad) in enumerate(kisi, 1):
+        h = h.replace(f"'{kod_}', '{ad}'", f"'90000{n}', 'Örnek Veznedar {n}'")
+    h = re.sub(r"D:/Users/[^/]+/Desktop/[^/]+/", "D:/Evrak/Vezne/", h)
+    h = re.sub(r'(id="avName"[^>]*placeholder=")[^"]*"', r'\1Örn: Ad Soyad"', h)
+
+    # --- İnternet bağlantısı kalmasın: Excel kitaplığı ve yazı tipi dosyanın içinde ---
+    kitap = KLASOR / "kutuphane"
+    h = tek(h, '<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>',
+            "<script>" + gomulu_js((kitap / "xlsx.full.min.js").read_text(encoding="utf-8")) + "</script>", "Excel kitaplığı")
+    h, n = re.subn(r'\s*<link[^>]+fonts\.(?:googleapis|gstatic)\.com[^>]*/>', "", h)
+    if n != 3:
+        raise YamaHatasi(f"[yazı tipi] 3 bağlantı bekleniyordu, {n} bulundu.")
+    yuz = ""
+    for dosya, aralik in (("inter-latin-ext.woff2", "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF"),
+                          ("inter-latin.woff2", "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD")):
+        veri = base64.b64encode((kitap / dosya).read_bytes()).decode()
+        yuz += f"@font-face{{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;src:url(data:font/woff2;base64,{veri}) format('woff2');unicode-range:{aralik};}}\n"
+    h = h.replace("<style>", "<style>\n" + yuz, 1)
+
+    # --- Giriş ve kayıt ---
+    h = tek(h, "      <!-- LOGIN FORM -->\n", "      " + DOSYA_FORMU + "<!-- LOGIN FORM -->\n", "dosya formu")
+    h = tek(h, '<form id="authLoginForm" class="auth-form"', '<form id="authLoginForm" style="display:none;" class="auth-form"', "giriş formu gizli başlar")
+    h = tek(h, '<!-- SCROLLABLE VIEWS -->', '<div id="kasaUyari"></div>\n\n      <!-- SCROLLABLE VIEWS -->', "uyarı şeridi")
+    h = tek(h, '<div class="toast-bar" id="toastBar"', KASA_MODAL + '<div class="toast-bar" id="toastBar"', "parola penceresi")
+    h = tek(h, "  const APP_VERSION = ", "  // Dosya parolası değişince aynı dosya yeni parolayla indirilebilsin diye kaynak saklanır\n  const KAYNAK_HTML = '<!DOCTYPE html>\\n' + document.documentElement.outerHTML;\n\n  const APP_VERSION = ", "kaynak")
+    h = tek(h, "    try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}", "    try { sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(ANAHTAR_KEY); } catch (_) {}", "oturum kapatma")
+    h = tek(h, "    location.reload();\n  }\n\n  let inactivityTimer", "    document.body.classList.add('auth-locked');\n    kayitBitsin().then(() => location.reload());\n  }\n\n  let inactivityTimer", "çıkış")
+    h = tek(h, """    document.getElementById('authLoginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      attemptLogin(
+        document.getElementById('authUser').value,
+        document.getElementById('authPass').value
+      );
+    });
+
+    document.getElementById('authSetupForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+""", """    document.getElementById('dosyaForm').addEventListener('submit', tekSefer('dosyaBtn', dosyaKilidiniAc));
+    document.getElementById('dosyaTogglePass').addEventListener('click', () => {
+      const g = document.getElementById('dosyaPass');
+      g.type = g.type === 'password' ? 'text' : 'password';
+      g.focus();
+    });
+    document.getElementById('authLoginForm').addEventListener('submit', tekSefer('authLoginBtn', () => attemptLogin(
+      document.getElementById('authUser').value,
+      document.getElementById('authPass').value
+    )));
+
+    document.getElementById('authSetupForm').addEventListener('submit', tekSefer('setupSubmitBtn', async () => {
+""", "giriş olayları")
+    h = tek(h, """      const salt = newSalt();
+      const adminUser = {""", "      const adminUser = {", "kurulum")
+    h = tek(h, """        salt,
+        hash: hashPassword(pw, salt),
+        createdAt: new Date().toISOString(),
+        lastLogin: new Date().toISOString(),""", """        createdAt: new Date().toISOString(),
+        lastLogin: new Date().toISOString(),""", "kurulum özeti")
+    h = tek(h, """      db.users.push(adminUser);
+      saveUsersDb(db);
+      setSession(adminUser);
+      logAudit('İlk kurulum', `Sistem yöneticisi oluşturuldu: ${uname}`);
+      errEl.style.display = 'none';
+      startApp();
+    });
+""", """      errEl.style.display = 'none';
+      await oturumAc(db, adminUser, pw, 'setupError');
+    }));
+""", "kurulum sonu")
+    h = tek(h, "  function saveUserForm(ev) {", "  async function saveUserForm() {", "kullanıcı kaydı")
+    h = tek(h, "    ev.preventDefault();\n    if (!requirePerm('users', 'Kullanıcı Kaydetme')) return;", "    if (!requirePerm('users', 'Kullanıcı Kaydetme')) return;", "kullanıcı kaydı başı")
+    h = tek(h, """      const salt = newSalt();
+      db.users.push({""", """      const anahtar = await zarfla(kasa.ham, pw);
+      db.users.push({""", "kullanıcı ekleme")
+    h = tek(h, """        salt,
+        hash: hashPassword(pw, salt),
+        createdAt: new Date().toISOString(),
+        lastLogin: '',""", """        anahtar,
+        createdAt: new Date().toISOString(),
+        lastLogin: '',""", "kullanıcı zarfı")
+    h = tek(h, """      target.salt = newSalt();
+      target.hash = hashPassword(pw, target.salt);""", """      target.anahtar = await zarfla(kasa.ham, pw);
+      delete target.salt;
+      delete target.hash;""", "şifre yenileme")
+    m = re.search(r"document\.getElementById\('userForm'\)\.addEventListener\('submit', saveUserForm\);", h)
+    if not m:
+        raise YamaHatasi("[kullanıcı formu] olay bulunamadı.")
+    b = re.search(r'<form id="userForm".*?<button class="btn btn-primary"([^>]*)type="submit"', h, re.S)
+    if not b or "id=" in b.group(1):
+        raise YamaHatasi("[kullanıcı formu] düğme bulunamadı.")
+    h = h[:m.start()] + "document.getElementById('userForm').addEventListener('submit', tekSefer('userSaveBtn', saveUserForm));" + h[m.end():]
+    k = b.end() - len('type="submit"')
+    h = h[:k] + 'id="userSaveBtn" ' + h[k:]
+
+    # --- Yedek, sıfırlama, ayar kartı ---
+    h = arasi(h, "    document.getElementById('backupJsonBtn').addEventListener('click', () => {", "    document.getElementById('restoreJsonInput')", "    kasaOlaylariniBagla();\n\n", "yedek alma")
+    h = arasi(h, "      const f = e.target.files[0];\n      if (!f) return;\n      const r = new FileReader();\n      r.onload = (ev) => {\n        try {\n          const parsed = JSON.parse(", "    document.getElementById('resetSeedBtn')",
+              "      const f = e.target.files[0];\n      e.target.value = '';\n      if (f) yedekDosyasiSecildi(f);\n    });\n\n", "yedekten dönme")
+    h = tek(h, """      state = createInitialState();
+      saveState();
+      logAudit('Veri sıfırlandı', '2026 tam yıl verisine dönüldü');
+      renderAll();
+      showToast('2026 tam yıl verisine sıfırlandı.');
+""", """      tohumlaDevam('Dosyadaki ilk veriye dönmek için dosya parolasını girin. Bu tarayıcıdaki kayıtların yerine geçer.', () => {
+        state = createInitialState();
+        state.kurulumTutanak = createSeedTutanaklar();
+        saveState();
+        logAudit('Veri sıfırlandı', '2026 tam yıl verisine dönüldü');
+        renderAll();
+        showToast('2026 tam yıl verisine sıfırlandı.');
+      });
+""", "sıfırlama")
+    h = tek(h, "Tüm veriler tarayıcınızda güvenle saklanır (sunucuya gönderilmez)", "Veriler yalnızca bu tarayıcıda durur, hiçbir yere gönderilmez", "yedek alt yazısı")
+    h = tek(h, '<button class="btn btn-glass" id="backupJsonBtn" type="button">JSON Yedeği İndir</button>',
+            '<div class="kasa-bilgi"><strong>Şifreli kasa (AES-256)</strong><span class="num" id="kasaDurum"></span></div>\n                <button class="btn btn-glass" id="backupJsonBtn" type="button">Şifreli Yedek İndir</button>', "yedek düğmesi")
+    h = tek(h, "                  JSON Yedeğinden Geri Yükle\n", "                  Yedekten Geri Yükle\n", "geri yükleme düğmesi")
+    h = tek(h, '<button class="btn btn-danger-soft perm-settings-only" id="resetSeedBtn"', '<button class="btn btn-subtle perm-settings-only" id="dosyaParolaBtn" type="button">Dosya Parolasını Değiştir</button>\n                <button class="btn btn-danger-soft perm-settings-only" id="resetSeedBtn"', "parola düğmesi")
+    h = tek(h, "'Tolerans eşikleri, dönem tarihleri ve JSON yedekleme'", "'Görünüm, tolerans eşikleri ve şifreli yedek'", "ayar alt başlığı")
+    h = tek(h, "  function renderSettingsView() {\n", "  function renderSettingsView() {\n    kasaDurumuYaz();\n", "ayar durumu")
+
+    # --- Açılış ---
+    i = h.index("  document.addEventListener('DOMContentLoaded', () => {", h.index("// ======================== BOOT"))
+    j = h.index("})();", i)
+    return h[:i] + """  document.addEventListener('DOMContentLoaded', () => {
+    basla().catch((err) => {
+      console.error('VeznePro başlatma hatası:', err);
+      alanHatasi('authInfo', 'Panel başlatılamadı: ' + (err && err.message ? err.message : err));
+    });
+  });
+""" + h[j:]
+
+
 def main():
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
     kaynak = Path(sys.argv[1])
-    cikti = Path(sys.argv[2]) if len(sys.argv) > 2 else kaynak.with_name("Vezne_Yonetim_Paneli_v3.1.html")
+    cikti = Path(sys.argv[2]) if len(sys.argv) > 2 else kaynak.with_name("Vezne_Yonetim_Paneli_v3.2.html")
     if cikti.resolve() == kaynak.resolve():
         raise SystemExit("Çıktı, kaynağın üzerine yazılamaz.")
-    sonuc = yama(kaynak.read_text(encoding="utf-8"))
+    parola = os.environ.get("VEZNE_DOSYA_PAROLASI", "").strip()
+    uretildi = not parola
+    if uretildi:
+        parola = parola_uret()
+    if len(parola) < 12:
+        raise SystemExit("Dosya parolası en az 12 karakter olmalı.")
+    sonuc = kasa_yama(yama(kaynak.read_text(encoding="utf-8")), parola)
     cikti.write_text(sonuc, encoding="utf-8")
     print(f"{cikti}  ({len(sonuc.encode('utf-8')) / 1024:.0f} KB)")
+    if uretildi:
+        print(f"Dosya parolası (yalnızca şimdi gösterilir): {parola}")
 
 
 if __name__ == "__main__":

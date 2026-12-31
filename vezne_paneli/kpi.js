@@ -37,7 +37,7 @@
   // Kurulumla gelen ve hiç değiştirilmemiş tutanaklar: gerçek olup olmadığı bilinemez
   let kurulumTutanak = null;
   function kurulumKaydiMi(t) {
-    if (!kurulumTutanak) kurulumTutanak = new Map(createSeedTutanaklar().map((x) => [x.id, x]));
+    if (!kurulumTutanak) kurulumTutanak = new Map((state.kurulumTutanak || createSeedTutanaklar()).map((x) => [x.id, x]));
     const k = kurulumTutanak.get(t.id);
     return !!k && ['no', 'date', 'type', 'code', 'amount', 'reason', 'status'].every((a) => String(k[a]) === String(t[a]));
   }

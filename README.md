@@ -168,21 +168,27 @@ Bunlar, bayrağın kendisinin değil, denetçi incelemesinin karar verdiğini g�
 - Tedarikçi bazlı Benford testi küçük örneklerde güvenilmezdir. Bu yüzden n ≥ 30 ve χ² p < 0,001 şartı aranır.
 - Tüm kişi ve şirket adları kurgusaldır.
 
-## 9. Vezne paneli görünüm katmanı (`vezne_paneli/`)
+## 9. Vezne paneli (`vezne_paneli/`)
 
-Tek dosyalık vezne takip panelinin v2.9 sürümüne v3.0 "Cam & Ada" tasarımını ve v3.1 KPI & Risk Karnesi sayfasını uygular. Mevcut hesaplama koduna dokunmaz.
-
-KPI sayfası turnover, tahsilat, iptal talebi, kasa noksan/fazla tutanağı ve suistimal göstergelerini birleştirir. Puan eşiklerinin tamamı `kpi.js` başındaki `KPI` nesnesindedir; sayfadaki yöntem açıklaması aynı nesneden üretilir.
+Tek dosyalık vezne takip panelinin v2.9 sürümünden v3.2'yi üretir: v3.0 "Cam & Ada" görünümü, v3.1 KPI & Risk Karnesi, v3.2 şifreli kasa. Mevcut hesaplama koduna dokunmaz. Çıktı tek HTML dosyasıdır ve hiçbir internet adresine bağlanmaz.
 
 ```bash
-python vezne_paneli/derle.py Vezne_Yonetim_Paneli_v2.9.html Vezne_Yonetim_Paneli_v3.1.html
+pip install cryptography
 ```
 
 ```bash
-node vezne_paneli/dogrula.js Vezne_Yonetim_Paneli_v2.9.html Vezne_Yonetim_Paneli_v3.1.html
+python vezne_paneli/derle.py Vezne_Yonetim_Paneli_v2.9.html Vezne_Yonetim_Paneli_v3.2.html
 ```
 
-`dogrula.js` (Playwright gerekir) iki sürümün tüm ekranlarını karşılaştırır ve yeni etkileşimleri dener. Panel HTML dosyaları gerçek personel ve tahsilat verisi taşıdığı için `.gitignore` ile dışarıda tutulur.
+```bash
+VEZNE_DOSYA_PAROLASI=... node vezne_paneli/dogrula.js Vezne_Yonetim_Paneli_v2.9.html Vezne_Yonetim_Paneli_v3.2.html
+```
+
+Dosya parolası `VEZNE_DOSYA_PAROLASI` değişkeninden okunur; verilmezse derleyici güçlü bir parola üretip bir kez gösterir. `dogrula.js` (Playwright gerekir) iki sürümün tüm ekranlarını karşılaştırır ve etkileşimleri dener; `TEST=kpi,pano` ile bir bölümü çalıştırılabilir. Panel HTML dosyaları gerçek veri taşıdığı için `.gitignore` ile dışarıda tutulur.
+
+**Kasa nasıl çalışır:** Gömülü veri ve tarayıcı kaydı (IndexedDB, yoksa localStorage) AES-256-GCM ile şifrelidir. Rastgele kasa anahtarı, dosya parolasıyla ve her kullanıcının kendi şifresiyle ayrı ayrı sarılır (PBKDF2-SHA256, 600.000 tur). Kullanıcı adları ve rolleri girişten önce gerektiği için açıkta durur; işlem günlüğü kasadadır. Anahtar yalnızca açık sekmede, oturum süresince bellekte ve `sessionStorage`'da tutulur. Roller tarayıcıda uygulanır, bu yüzden teknik bilen bir kullanıcıya karşı güvenlik sınırı sayılmaz.
+
+KPI sayfasındaki puan eşiklerinin tamamı `kpi.js` başındaki `KPI` nesnesindedir; sayfadaki yöntem açıklaması aynı nesneden üretilir.
 
 ## 10. Kaynakça
 ACFE *Report to the Nations* ve *Fraud Tree* · Nigrini, M. (2012) *Benford's Law*, Wiley · IIA GTAG 13 & 16 · ISA 240, 500, 520 · COSO 2013 · Liu, Ting & Zhou (2008) *Isolation Forest* · GİB VKN ve NVİ TCKN algoritmaları · ISO 13616 (IBAN).
@@ -201,9 +207,11 @@ src/
   testler.py         test kütüphanesi (tek kaynak)
   ortak.py           VKN/TCKN/IBAN algoritmaları, normalizasyon
 vezne_paneli/
-  derle.py           v2.9 HTML → v3.1 HTML
+  derle.py           v2.9 HTML → v3.2 HTML
   tasarim.css/.js    görünüm ve etkileşim katmanı
   kpi.html/.css/.js  KPI & Risk Karnesi sayfası
+  kasa.css/.js       şifreli kayıt, giriş, yedek
+  kutuphane/         SheetJS (Apache-2.0) ve Inter (OFL-1.1)
   dogrula.js         sürüm karşılaştırma ve etkileşim testi
 veri/                ERP verisi (CSV) + gercek_anomaliler.csv
 dis_veri/            kazınan dış veri + yedek/

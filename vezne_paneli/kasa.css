@@ -1,0 +1,15 @@
+
+/* ==========================================================================
+   v3.2 — ŞİFRELİ KASA
+   ========================================================================== */
+#kasaUyari { padding: 0 20px; }
+#kasaUyari:empty { display: none; }
+.kasa-serit { margin: 0 0 10px; flex-wrap: nowrap; line-height: 1.5; background-color: rgba(var(--cam-rgb), 0.86); background-image: linear-gradient(var(--amber-soft), var(--amber-soft)); }
+.kasa-serit > span { flex: 1; }
+.kasa-serit .btn { flex-shrink: 0; color: var(--text-primary); }
+.kasa-bilgi { padding: 11px 13px; margin-bottom: 11px; border-radius: 12px; background: var(--bg-pill); font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
+.kasa-bilgi strong { display: block; color: var(--text-primary); font-weight: 600; }
+#kasaModal .modal { max-width: 440px; }
+#kasaModalAciklama { margin: 0 0 14px; font-size: 12.5px; line-height: 1.55; color: var(--text-secondary); }
+#kasaModal .form-group { margin-bottom: 12px; }
+@media (max-width: 600px) { .kasa-serit { flex-wrap: wrap; } #kasaUyari { padding: 0 14px; } }
