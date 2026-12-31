@@ -198,6 +198,7 @@
 
   function kabukKur() {
     gorunumKartiKur();
+    erisimKur();
 
     document.getElementById('rayBtn').addEventListener('click', () => {
       ipucuGizle();
@@ -217,7 +218,6 @@
     // Dar rayda menü adları ipucu olarak görünür
     document.querySelectorAll('.nav-item[data-view]').forEach((n) => {
       const ad = VIEW_SHORT_NAMES[n.getAttribute('data-view')];
-      n.setAttribute('aria-label', ad);
       const goster = () => {
         if (!gorunum.ray || innerWidth <= 880) return;
         const rozet = n.querySelector('.nav-badge');
@@ -299,7 +299,7 @@
     }
     bar.classList.add('show');
     clearTimeout(ui.toastTimer);
-    ui.toastTimer = setTimeout(() => { bar.classList.remove('show'); }, 5200);
+    ui.toastTimer = setTimeout(() => { bar.classList.remove('show'); }, ui.undoAction ? 12000 : 5200);
   }
 
   // ---------- Dinamik ada: oturum kapanmadan önceki 2 dakika ----------
@@ -429,9 +429,10 @@
     const kaydirma = new Map();
     pano.querySelectorAll('.kanban-lane').forEach((l) => kaydirma.set(l.getAttribute('data-lane'), l.scrollTop));
 
-    const onceki = state.kanbanStage[code];
-    if (hedefId) state.kanbanStage[code] = hedefId;
-    else delete state.kanbanStage[code];
+    const anahtar = panoAnahtar(code);
+    const onceki = state.kanbanStage[anahtar];
+    if (hedefId) state.kanbanStage[anahtar] = hedefId;
+    else delete state.kanbanStage[anahtar];
     saveState();
     renderAll();
 
@@ -462,6 +463,7 @@
     const { onceki, yeni } = kartTasi(code, hedefId, hayalet);
     const c = state.cashiers.find((x) => normCode(x.code) === normCode(code));
     const serit = KANBAN_LANES.find((l) => l.id === hedefId);
+    logAudit('Pano kartı taşındı', `${c ? c.name : code} (${fmtDateTr(state.meta.mutabakatDate)}) → ${serit ? serit.title : hedefId}`);
     showToast(`${c ? c.name : code} → ${serit ? serit.title : hedefId}`, 'Geri Al', () => kartTasi(code, onceki || null));
     return yeni;
   }

@@ -170,23 +170,23 @@ Bunlar, bayrağın kendisinin değil, denetçi incelemesinin karar verdiğini g�
 
 ## 9. Vezne paneli (`vezne_paneli/`)
 
-Tek dosyalık vezne takip panelinin v2.9 sürümünden v3.2'yi üretir: v3.0 "Cam & Ada" görünümü, v3.1 KPI & Risk Karnesi, v3.2 şifreli kasa. Mevcut hesaplama koduna dokunmaz. Çıktı tek HTML dosyasıdır ve hiçbir internet adresine bağlanmaz.
+Tek dosyalık vezne takip panelinin v2.9 sürümünden v3.3'ü üretir: v3.0 "Cam & Ada" görünümü, v3.1 KPI & Risk Karnesi, v3.2 şifreli kasa, v3.3 kurgu/güvenlik/kullanım revizyonu. Mutabakat hesabı v2.9 ile aynıdır. Çıktı tek HTML dosyasıdır ve hiçbir internet adresine bağlanmaz.
 
 ```bash
-pip install cryptography
+pip install cryptography json5
 ```
 
 ```bash
-python vezne_paneli/derle.py Vezne_Yonetim_Paneli_v2.9.html Vezne_Yonetim_Paneli_v3.2.html
+python vezne_paneli/derle.py Vezne_Yonetim_Paneli_v2.9.html Vezne_Yonetim_Paneli_v3.3.html
 ```
 
 ```bash
-VEZNE_DOSYA_PAROLASI=... node vezne_paneli/dogrula.js Vezne_Yonetim_Paneli_v2.9.html Vezne_Yonetim_Paneli_v3.2.html
+VEZNE_DOSYA_PAROLASI=... node vezne_paneli/dogrula.js Vezne_Yonetim_Paneli_v2.9.html Vezne_Yonetim_Paneli_v3.3.html
 ```
 
 Dosya parolası `VEZNE_DOSYA_PAROLASI` değişkeninden okunur; verilmezse derleyici güçlü bir parola üretip bir kez gösterir. `dogrula.js` (Playwright gerekir) iki sürümün tüm ekranlarını karşılaştırır ve etkileşimleri dener; `TEST=kpi,pano` ile bir bölümü çalıştırılabilir. Panel HTML dosyaları gerçek veri taşıdığı için `.gitignore` ile dışarıda tutulur.
 
-**Kasa nasıl çalışır:** Gömülü veri ve tarayıcı kaydı (IndexedDB, yoksa localStorage) AES-256-GCM ile şifrelidir. Rastgele kasa anahtarı, dosya parolasıyla ve her kullanıcının kendi şifresiyle ayrı ayrı sarılır (PBKDF2-SHA256, 600.000 tur). Kullanıcı adları ve rolleri girişten önce gerektiği için açıkta durur; işlem günlüğü kasadadır. Anahtar yalnızca açık sekmede, oturum süresince bellekte ve `sessionStorage`'da tutulur. Roller tarayıcıda uygulanır, bu yüzden teknik bilen bir kullanıcıya karşı güvenlik sınırı sayılmaz.
+**Kasa nasıl çalışır:** Gömülü veri ve tarayıcı kaydı (IndexedDB, yoksa localStorage) AES-256-GCM ile şifrelidir. Rastgele kasa anahtarı, dosya parolasıyla ve her kullanıcının kendi şifresiyle ayrı ayrı sarılır (PBKDF2-SHA256, 600.000 tur). Açıkta yalnızca kullanıcı adı ve zarfı durur; rol, ad, durum ve işlem günlüğü kasadadır. İçerik güvenlik politikası (CSP) yalnızca dosyadaki iki betiğe izin verir ve bütün ağ bağlantılarını kapatır. Anahtar yalnızca açık sekmede, oturum süresince bellekte ve `sessionStorage`'da tutulur. Roller tarayıcıda uygulanır, bu yüzden teknik bilen bir kullanıcıya karşı güvenlik sınırı sayılmaz.
 
 KPI sayfasındaki puan eşiklerinin tamamı `kpi.js` başındaki `KPI` nesnesindedir; sayfadaki yöntem açıklaması aynı nesneden üretilir.
 
@@ -207,10 +207,12 @@ src/
   testler.py         test kütüphanesi (tek kaynak)
   ortak.py           VKN/TCKN/IBAN algoritmaları, normalizasyon
 vezne_paneli/
-  derle.py           v2.9 HTML → v3.2 HTML
+  derle.py           v2.9 HTML → v3.3 HTML
   tasarim.css/.js    görünüm ve etkileşim katmanı
   kpi.html/.css/.js  KPI & Risk Karnesi sayfası
   kasa.css/.js       şifreli kayıt, giriş, yedek
+  revizyon.css/.js   v3.3 düzeltmeleri; revizyon.py yamaları uygular
+  yama.py            tek eşleşmeli metin yaması
   kutuphane/         SheetJS (Apache-2.0) ve Inter (OFL-1.1)
   dogrula.js         sürüm karşılaştırma ve etkileşim testi
 veri/                ERP verisi (CSV) + gercek_anomaliler.csv

@@ -1,5 +1,5 @@
 // v2.9 ile derlenen sürümü karşılaştırır ve yeni etkileşimleri dener.
-// Kullanım: VEZNE_DOSYA_PAROLASI=... node vezne_paneli/dogrula.js <v2.9.html> <v3.2.html> [ekran_klasoru]
+// Kullanım: VEZNE_DOSYA_PAROLASI=... node vezne_paneli/dogrula.js <v2.9.html> <v3.3.html> [ekran_klasoru]
 const { chromium } = require('playwright');
 const path = require('path');
 const [eski, yeni, ekran] = process.argv.slice(2);
@@ -46,7 +46,7 @@ async function giris(p, ad = 'deneme', sifre = PAROLA) {
   await p.click('#authLoginBtn');
 }
 async function ac(b, dosya, ayar = {}) {
-  const p = await sayfa(await b.newContext({ viewport: { width: 1440, height: 900 }, ...ayar }), dosya);
+  const p = await sayfa(await b.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'Europe/Istanbul', locale: 'tr-TR', ...ayar }), dosya);
   await kur(p);
   return p;
 }
@@ -83,7 +83,9 @@ async function veriEsitligi(b) {
   };
   const [a, y] = await Promise.all([oku(eski), oku(yeni)]);
   const temiz = (d) => JSON.stringify(d).replace(/\d\d\.\d\d\.\d{4},? \d\d:\d\d(:\d\d)?/g, 'T');
-  Object.keys(a).filter((k) => k !== 'istekler').forEach((k) => kontrol('veri aynı: ' + k, temiz(a[k]) === temiz(y[k])));
+  Object.keys(a).filter((k) => k !== 'istekler' && k !== 'suistimal').forEach((k) => kontrol('veri aynı: ' + k, temiz(a[k]) === temiz(y[k])));
+  const kisiler = (s) => (s.suistimal.join(' ').match(/\b\d{5,6}\b/g) || []).sort().join();
+  kontrol('suistimal listesi aynı kişiler', kisiler(a) === kisiler(y) && kisiler(a).length > 100);
   kontrol('yeni sürüm hatasız', y.hatalar.length === 0, y.hatalar);
   kontrol('internete hiç bağlanmaz', y.istekler.length === 0, y.istekler);
 }
@@ -207,10 +209,23 @@ async function gorunumVeOturum(b) {
   await p.context().close();
 }
 
+async function kullaniciEkle(p, ad, sifre, rol) {
+  await git(p, 'kullanicilar');
+  await p.click('#topAddVeznedarBtn');
+  await p.fill('#umName', ad + ' Kişi'); await p.fill('#umUser', ad); await p.fill('#umPass', sifre); await p.fill('#umPass2', sifre);
+  await p.selectOption('#umRole', rol);
+  await p.click('#userSaveBtn');
+  await olunca(p, () => !document.getElementById('userModal').classList.contains('open'));
+}
+async function cik(p) {
+  await p.click('#logoutBtn');
+  await olunca(p, () => document.getElementById('authLoginForm').style.display === 'flex');
+}
 async function salOkunur(b) {
   const p = await ac(b, yeni);
-  await p.evaluate(() => { const s = JSON.parse(sessionStorage.veznepro_session); s.role = 'izleyici'; sessionStorage.veznepro_session = JSON.stringify(s); });
-  await yenile(p);
+  await kullaniciEkle(p, 'izleyen', 'Izleyen12345', 'izleyici');
+  await cik(p);
+  await giris(p, 'izleyen', 'Izleyen12345');
   await acik(p);
   await git(p, 'mutabakat');
   await p.click('[data-mut-tab="board"]');
@@ -222,6 +237,25 @@ async function salOkunur(b) {
   await git(p, 'ayarlar');
   await p.evaluate(() => document.querySelector('input[name="gorVurgu"][value="yesil"]').click());
   kontrol('izleyici görünümünü değiştirebilir', (await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--vurgu').trim())) === '#15803d');
+  // Tarayıcı deposuyla oynayarak yönetici olunamaz
+  await p.evaluate(() => {
+    const s = JSON.parse(sessionStorage.veznepro_session);
+    s.role = 'admin';
+    sessionStorage.veznepro_session = JSON.stringify(s);
+    const u = JSON.parse(localStorage.veznepro_users_v1);
+    u.users.forEach((x) => { x.role = 'admin'; x.status = 'Aktif'; });
+    localStorage.veznepro_users_v1 = JSON.stringify(u);
+  });
+  await yenile(p);
+  await acik(p);
+  const yonetici = () => p.isVisible('.nav-item[data-view="kullanicilar"]');
+  kontrol('rol tarayıcı deposundan yükseltilemez', !(await yonetici()) && await p.isVisible('#readOnlyBadge'));
+  await cik(p);
+  await giris(p, 'izleyen', 'Izleyen12345');
+  await acik(p);
+  kontrol('yeniden girişte de yükseltilemez', !(await yonetici()));
+  kontrol('açıkta rol ve ad durmaz', await p.evaluate(() => JSON.parse(localStorage.veznepro_users_v1).users.every((u) => !u.name && !u.role)));
+  kontrol('salt okunur hatasız', p.hatalar.length === 0, p.hatalar);
   await p.context().close();
 }
 
@@ -405,24 +439,30 @@ async function kasaTemel(b) {
   const gunluk = await p.textContent('#auditTableBody');
   kontrol('işlem günlüğü kasada birikir', /İlk kurulum/.test(gunluk) && /Hatalı giriş denemesi/.test(gunluk) && /Çıkış/.test(gunluk));
 
-  // Yeni kullanıcı kendi şifresiyle açar
-  await p.click('#userAddBtn');
-  await p.fill('#umName', 'İkinci Kişi'); await p.fill('#umUser', 'ikinci'); await p.fill('#umPass', 'Ikinci12345'); await p.fill('#umPass2', 'Ikinci12345');
-  await p.selectOption('#umRole', 'izleyici');
-  await p.click('#userSaveBtn');
-  await olunca(p, () => !document.getElementById('userModal').classList.contains('open'));
-  await p.click('#logoutBtn');
-  await olunca(p, () => document.getElementById('authLoginForm').style.display === 'flex');
+  // Yeni kullanıcı kendi şifresiyle açar; pasife alınan giremez
+  await kullaniciEkle(p, 'ikinci', 'Ikinci12345', 'izleyici');
+  await cik(p);
   await giris(p, 'ikinci', 'Ikinci12345');
   await acik(p);
-  kontrol('eklenen kullanıcı dosya parolası olmadan girer', (await ccbSayisi(p)) === '18718' && await p.isVisible('#readOnlyBadge') === true);
+  kontrol('eklenen kullanıcı dosya parolası olmadan girer', (await ccbSayisi(p)) === '18718' && await p.isVisible('#readOnlyBadge'));
+  await cik(p);
+  await giris(p);
+  await acik(p);
+  await git(p, 'kullanicilar');
+  await p.locator('[data-edit-user="ikinci"]').click();
+  await p.selectOption('#umStatus', 'Pasif');
+  await p.click('#userSaveBtn');
+  await olunca(p, () => !document.getElementById('userModal').classList.contains('open'));
+  await cik(p);
+  await giris(p, 'ikinci', 'Ikinci12345');
+  kontrol('pasif kullanıcı giremez', await olunca(p, () => /pasif/.test(document.getElementById('authError').textContent)) && await p.evaluate(() => document.body.classList.contains('auth-locked')));
   kontrol('kasa temel hatasız', p.hatalar.length === 0, p.hatalar);
   await c.close();
 }
 
 // v2.9'da yapılan değişiklikler yeni sürüme taşınır, eski kayıt ancak onayla silinir
 async function eskidenGecis(b) {
-  const c = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const c = await b.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'Europe/Istanbul', locale: 'tr-TR' });
   const p = await sayfa(c, eski);
   await kur(p);
   await p.click('#themeSwitch');
@@ -574,7 +614,7 @@ async function excel(b) {
   for (const bicim of ['xlsx', 'xls', 'xlsb', 'csv']) {
     const veri = await p.evaluate((x) => {
       const s = [['Odeme Gırısı Kontrolu No', 'Tarih', 'Durum', 'Kullanıcı Kodu', 'Kullanıcı Adı Soyadı', 'Kaynak', 'Ödeme Tipi', 'Başlangıç Bakiyesi', 'Adet', 'Tutar', 'Beklenen Kapanış', 'Kapanış Bakiyesi', 'Onay Bekleyen']];
-      for (let i = 0; i < 7; i++) s.push(['E' + i, x === 'csv' ? '15.12.2026' : 46371, 'Dengelenmiş', '990002', 'Şükrü Çığ', 'Perpa Nakit', 'Nakit', 0, 1, 1234.5, 0, 0, 0]);
+      for (let i = 0; i < 7; i++) s.push([x + i, x === 'csv' ? '15.12.2026' : 46371, 'Dengelenmiş', '990002', 'Şükrü Çığ', 'Perpa Nakit', 'Nakit', 0, 1, 1234.5, 0, 0, 0]);
       const w = window.XLSX.utils.book_new();
       window.XLSX.utils.book_append_sheet(w, window.XLSX.utils.aoa_to_sheet(s), 'CCB');
       return x === 'csv' ? window.XLSX.utils.sheet_to_csv(w.Sheets.CCB, { FS: ';' }) : window.XLSX.write(w, { bookType: x, type: 'base64' });
@@ -587,7 +627,7 @@ async function excel(b) {
     await p.evaluate(() => { const a = document.querySelector('#importStageBody input[type="checkbox"]'); if (a && !a.checked) a.click(); });
     await p.click('#commitImportBtn');
     toplam += 7;
-    kontrol(`internetsiz içe aktarma: ${bicim}`, await olunca(p, (n) => document.getElementById('badgeCcb').textContent === String(n), toplam) && await p.evaluate(() => /8\.642/.test(document.getElementById('toastText').textContent)), await p.textContent('#toastText'));
+    kontrol(`internetsiz içe aktarma: ${bicim}`, await olunca(p, (n) => document.getElementById('badgeCcb').textContent === String(n), toplam) && await p.evaluate(() => /7 yeni satır/.test(document.getElementById('toastText').textContent)), await p.textContent('#toastText'));
   }
   await git(p, 'veznedarlar');
   await p.fill('#vezSearch', '990002');
@@ -596,11 +636,223 @@ async function excel(b) {
   await p.context().close();
 }
 
+// v3.3 değerlendirmesinde bulunan her sorun için bir kontrol
+const csvYaz = (satirlar) => {
+  const f = gecici('ccb.csv');
+  fs.writeFileSync(f, '\uFEFF' + ['İşlem No;Tarih;Durum;Kullanıcı Kodu;Kullanıcı;Tahsilat Kaynağı;Ödeme Tipi;Başlangıç Bakiyesi;Adet;Tutar;Beklenen Kapanış;Kapanış Bakiyesi;Onay Bekleyen', ...satirlar].join('\r\n'));
+  return f;
+};
+async function dosyaAktar(p, f) {
+  await git(p, 'import');
+  await p.setInputFiles('#fileCcb', f);
+  await p.waitForSelector('#commitImportBtn');
+  await p.evaluate(() => { const a = document.querySelector('#importStageBody input[type="checkbox"]'); if (a && !a.checked) a.click(); });
+  await p.click('#commitImportBtn');
+  await olunca(p, () => !document.getElementById('commitImportBtn'));
+  return p.textContent('#toastText');
+}
+const gunluk = async (p) => { await git(p, 'kullanicilar'); return p.textContent('#auditTableBody'); };
+const tarihSec = (p, d) => p.evaluate((x) => { const s = document.getElementById('globalDateSelect'); s.value = x; s.dispatchEvent(new Event('change', { bubbles: true })); }, d);
+
+async function kurguAktarim(b) {
+  const p = await ac(b, yeni);
+  const satir = (no, tarih, tutar) => `${no};${tarih};Dengelenmiş;990001;Deneme Veznedar;Perpa Nakit;Nakit;0;1;${tutar};0;0;0`;
+  const f = csvYaz([satir('T1', '15.12.2026', 1000), satir('T2', '15.12.2026', 1000), satir('T3', '16.12.2026', 1000), ';;;;;;;;;500;;;']);
+  const ilk = await dosyaAktar(p, f);
+  kontrol('atlanan satır bildirilir', /3 yeni satır/.test(ilk) && /1 satır tarihsiz/.test(ilk) && (await ccbSayisi(p)) === '18721', ilk);
+  const tekrar = await dosyaAktar(p, f);
+  kontrol('aynı dosya ikinci kez toplamı şişirmez', (await ccbSayisi(p)) === '18721' && /3 satır zaten kayıtlı/.test(tekrar), tekrar);
+  const degisen = await dosyaAktar(p, csvYaz([satir('T1', '15.12.2026', 1500), satir('T9', '05.01.2027', 1000000)]));
+  kontrol('değişen satır güncellenir', (await ccbSayisi(p)) === '18722' && /1 yeni satır, 1 güncellenen/.test(degisen), degisen);
+  // Yıl ayrımı
+  await git(p, 'raporlar');
+  await p.click('[data-rapor-tab="chart"]');
+  const ocak = () => p.evaluate(() => [document.querySelector('#monthlyChartTableBody tr td').textContent, document.querySelector('#monthlyChartTableBody tr td:nth-child(2)').textContent]);
+  const y = async (v) => { await p.evaluate((x) => { const s = document.querySelector('#raporPanelChart select[data-rapor-yil]'); s.value = x; s.dispatchEvent(new Event('change', { bubbles: true })); }, v); return ocak(); };
+  const o26 = await y('2026'), o27 = await y('2027');
+  kontrol('2027 verisi 2026 ayına karışmaz', o26[0] === 'Ocak 2026' && /28\.680\.153,94/.test(o26[1]) && o27[0] === 'Ocak 2027' && /1\.000\.000,00/.test(o27[1]), [o26, o27]);
+  // Aktarımı geri alma
+  await dosyaAktar(p, csvYaz([satir('T10', '06.01.2027', 5)]));
+  await p.click('#toastUndoBtn');
+  kontrol('aktarım geri alınır', (await ccbSayisi(p)) === '18722');
+  const g = await gunluk(p);
+  kontrol('aktarım günlüğe düşer', /Veri aktarımı/.test(g) && /Aktarım geri alındı/.test(g));
+  kontrol('kurgu aktarım hatasız', p.hatalar.length === 0, p.hatalar);
+  await p.context().close();
+}
+
+async function kurguKayit(b) {
+  const p = await ac(b, yeni);
+  // "30.000" otuz bindir
+  await git(p, 'mutabakat');
+  await p.click('#topAddVeznedarBtn');
+  const kod = await p.inputValue('#emCashier');
+  await p.fill('#emNakit', '30.000');
+  kontrol('yazılan tutar okunuşuyla gösterilir', (await p.textContent('#emNakitOku')) === '= ₺30.000,00', await p.textContent('#emNakitOku'));
+  const okunus = {};
+  for (const [v, b2] of [['1.234.567', '₺1.234.567,00'], ['1.234,56', '₺1.234,56'], ['1842.5', '₺1.842,50'], ['0.5', '₺0,50'], ['12,5', '₺12,50'], ['1,234.56', '₺1.234,56']]) { await p.fill('#emNakit', v); okunus[v] = [(await p.textContent('#emNakitOku')).slice(2), b2]; }
+  kontrol('tutar biçimleri doğru okunur', Object.values(okunus).every(([x, y]) => x === y), okunus);
+  // Hareketsiz bir geçmiş güne giriş, o günü ve öncesini bozmaz
+  await p.selectOption('#emCashier', kod);
+  await p.fill('#emDate', '2026-06-13');
+  await p.fill('#emNakit', '30.000');
+  await p.click('#entryForm button[type="submit"]');
+  const durum = async (k) => p.evaluate((x) => { const r = [...document.querySelectorAll('#mutTableBody tr')].find((e) => e.dataset.openKisi === x); return r ? r.innerText.replace(/\s+/g, ' ') : ''; }, k);
+  const d1 = await durum(kod);
+  kontrol('geçmişe elle giriş sahte fark üretmez', /₺30\.000,00/.test(d1) && !/Devir Farkı|Kapanış Hatalı|Sayım Hatalı/.test(d1), d1);
+  await git(p, 'mutabakat');
+  await p.click('#topAddVeznedarBtn');
+  await p.selectOption('#emCashier', kod);
+  await p.fill('#emDate', '2026-06-13');
+  await p.fill('#emNakit', '500');
+  await p.click('#entryForm button[type="submit"]');
+  const d2 = await durum(kod);
+  kontrol('aynı güne ikinci giriş de uyumlu', /₺30\.500,00/.test(d2) && !/Devir Farkı|Kapanış Hatalı|Sayım Hatalı/.test(d2), d2);
+
+  // Silme geri alınır, tutanak numarası tekrar etmez
+  await git(p, 'kasafark');
+  await tarihSec(p, '2026-12-23');
+  const yeniNo = async () => { await p.click('#topAddVeznedarBtn'); const n = await p.inputValue('#tmNo'); await p.keyboard.press('Escape'); return n; };
+  const n1 = await yeniNo();
+  const satirSay = () => p.locator('#view-kasafark [data-del-tut]').count();
+  const once = await satirSay();
+  await p.locator('#view-kasafark [data-del-tut]').last().click();
+  kontrol('silinince numara tekrar etmez', (await yeniNo()) === n1 && n1 === 'TTN-2026-1242', [n1, await yeniNo()]);
+  await p.click('#toastUndoBtn');
+  kontrol('silinen tutanak geri alınır', (await satirSay()) === once);
+  for (const [v, sec] of [['avans', '[data-del-avans]'], ['pos', '[data-del-pos]'], ['desmer', '[data-del-desmer]']]) {
+    await git(p, v);
+    const n = await p.locator(`#view-${v} ${sec}`).count();
+    await p.locator(`#view-${v} ${sec}`).first().click();
+    const s = await p.locator(`#view-${v} ${sec}`).count();
+    await p.click('#toastUndoBtn');
+    kontrol('silme geri alınır: ' + v, s === n - 1 && (await p.locator(`#view-${v} ${sec}`).count()) === n, [n, s]);
+  }
+  const g = await gunluk(p);
+  kontrol('kayıt değişiklikleri günlüğe düşer', ['Elle hareket girildi', 'Tutanak silindi', 'Tutanak geri alındı', 'Kasa avansı silindi', 'POS terminali silindi', 'Desmer kaydı silindi'].every((x) => g.includes(x)));
+  // Uyarı alt sınırı
+  await git(p, 'ayarlar');
+  const kgk = async () => { await git(p, 'mutabakat'); await p.click('[data-mut-tab="all"]'); return +(await p.textContent('[data-mut-filter="kgk"] .cnt')); };
+  const k0 = await kgk();
+  await git(p, 'ayarlar');
+  await p.fill('#setKgkMin', '100');
+  await p.click('#saveSettingsBtn');
+  const k1 = await kgk();
+  kontrol('uyarı alt sınırı çalışır, varsayılan eskisiyle aynı', k0 === 72 && k1 === 10, [k0, k1]);
+  kontrol('kurgu kayıt hatasız', p.hatalar.length === 0, p.hatalar);
+  await p.context().close();
+}
+
+async function kurguPano(b) {
+  const p = await ac(b, yeni);
+  await git(p, 'mutabakat');
+  await p.click('[data-mut-tab="board"]');
+  await tarihSec(p, '2026-12-21');
+  const kart = (l) => p.evaluate((x) => { const k = [...document.querySelectorAll(`.k-card[data-lane-id="${x}"]`)]; return k.map((e) => e.dataset.cardCode); }, l);
+  // 21'inde ve 22'sinde de farkı olan iki kişi bul
+  const g21 = await kart('pending');
+  await tarihSec(p, '2026-12-22');
+  await p.locator('#panoTumuBtn').click();
+  const g22 = await kart('pending');
+  await tarihSec(p, '2026-12-21');
+  const ortak = g21.filter((k) => g22.includes(k)).slice(0, 2);
+  const ilerlet = async (k, n) => { for (let i = 0; i < n; i++) { await p.locator(`.k-card[data-card-code="${k}"] .k-ileri`).click(); await bekle(p, 60); } };
+  await ilerlet(ortak[0], 1); // araştırılıyor
+  await ilerlet(ortak[1], 3); // kapandı
+  await tarihSec(p, '2026-12-22');
+  const s = await seritler(p);
+  kontrol('kapanmayan aşama ertesi güne taşınır', s[ortak[0]] === 'investigating', s[ortak[0]]);
+  kontrol('kapanan kart ertesi günün farkını gizlemez', s[ortak[1]] === 'pending', s[ortak[1]]);
+  const [tab, gorunen] = [+(await p.textContent('#tabCntBoard')), await p.locator('.k-card').count()];
+  kontrol('panoda bütün kartlara ulaşılır', gorunen === tab, [tab, gorunen]);
+  await p.click('#panoTumuBtn');
+  kontrol('öncelikli görünüm kısa', (await p.locator('.k-card').count()) < 25);
+  kontrol('kurgu pano hatasız', p.hatalar.length === 0, p.hatalar);
+  await p.context().close();
+}
+
+async function duzen(b) {
+  const p = await ac(b, yeni);
+  // Tek ekle düğmesi ve görünür işlem düğmeleri
+  await p.setViewportSize({ width: 1366, height: 768 });
+  const gizli = [];
+  for (const [v, s] of [['mutabakat', '#mutTableBody td:nth-child(10) .status-pill'], ['avans', '[data-del-avans]'], ['desmer', '[data-edit-desmer]'], ['iptal', '[data-del-tut]'], ['kasafark', '[data-del-tut]'], ['veznedarlar', '[data-del-vez]'], ['pos', '[data-del-pos]']]) {
+    await git(p, v);
+    const g = await p.locator(`#view-${v} ${s}`).first().evaluate((e) => { const r = e.getBoundingClientRect(), k = e.closest('.table-scroll').getBoundingClientRect(); return r.right <= k.right + 1 && r.left >= k.left && r.width > 0; });
+    const ekle = await p.evaluate((x) => [...document.querySelectorAll(`#view-${x} .btn, #topAddVeznedarBtn`)].filter((e) => e.offsetHeight && /Ekle$|^\+ Manuel|Manuel Kayıt/.test(e.textContent.trim()) && !/Mail/.test(e.textContent)).length, v);
+    if (!g || ekle > 1) gizli.push([v, g, ekle]);
+  }
+  kontrol('1366 pikselde işlem düğmeleri görünür, tek "Ekle" var', gizli.length === 0, gizli);
+  await p.context().close();
+}
+
+async function guvenlikVeKullanim(b) {
+  const p = await ac(b, yeni);
+  // Zararlı içerikli yedek: betik çalışmaz, bağlantı javascript: olamaz
+  await git(p, 'ayarlar');
+  const zararli = gecici('zararli.json');
+  const o = await ac(b, eski);
+  await git(o, 'ayarlar');
+  const [d] = await Promise.all([o.waitForEvent('download'), o.click('#backupJsonBtn')]);
+  await d.saveAs(zararli);
+  await o.context().close();
+  const y = JSON.parse(fs.readFileSync(zararli, 'utf8'));
+  const kotu = '"><img src=x onerror="window.__kotu=1"><script>window.__kotu=2</scr' + 'ipt>';
+  y.tutanaklar[0].fileDataUrl = 'data:image/png;base64,AAAA' + kotu;
+  y.tutanaklar[1].fileLink = 'javascript:window.__kotu=3';
+  y.tutanaklar[1].fileDataUrl = '';
+  y.cashiers[0].name = kotu;
+  y.advances[0].docLink = 'javascript:window.__kotu=4';
+  y.advances[0].name = kotu;
+  fs.writeFileSync(zararli, JSON.stringify(y));
+  await p.setInputFiles('#restoreJsonInput', zararli);
+  await olunca(p, () => /geri yüklendi/.test(document.getElementById('toastText').textContent));
+  for (const v of [...EKRANLAR, 'kpi']) await git(p, v);
+  const baglanti = [];
+  await git(p, 'iptal');
+  for (const i of [0, 1]) {
+    await p.locator('#view-iptal [data-prev-tut]').nth(i * 2).click();
+    baglanti.push(await p.evaluate(() => { const a = document.getElementById('tutOpenExtLink'); return a.style.display === 'none' ? '' : a.getAttribute('href'); }));
+    await p.keyboard.press('Escape');
+  }
+  await git(p, 'avans');
+  const j = await p.evaluate(() => [...document.querySelectorAll('a[href]')].filter((a) => /^\s*javascript:/i.test(a.getAttribute('href'))).length);
+  await bekle(p, 200);
+  kontrol('zararlı yedek betik çalıştıramaz', (await p.evaluate(() => window.__kotu)) === undefined && j === 0 && !baglanti.some((x) => /^javascript/i.test(x)), [baglanti, j]);
+  // İçerik politikası: sonradan eklenen betik ve ağ isteği engellenir
+  const csp = await p.evaluate(async () => {
+    const s = document.createElement('script');
+    s.textContent = 'window.__ek=1';
+    document.head.appendChild(s);
+    let ag = 'gitti';
+    try { await fetch('https://example.com/'); } catch (_) { ag = 'engellendi'; }
+    return [window.__ek, ag];
+  });
+  kontrol('sonradan eklenen betik ve ağ isteği engellenir', csp[0] === undefined && csp[1] === 'engellendi', csp);
+
+  // Klavye: satır Enter ile açılır, pencere odağı içeride tutar ve geri verir
+  await git(p, 'mutabakat');
+  await p.click('[data-mut-tab="all"]');
+  await p.focus('#topAddVeznedarBtn');
+  await p.keyboard.press('Enter');
+  await olunca(p, () => document.getElementById('entryModal').contains(document.activeElement));
+  for (let i = 0; i < 25; i++) await p.keyboard.press('Tab');
+  kontrol('odak pencerede kalır', await p.evaluate(() => document.getElementById('entryModal').contains(document.activeElement)));
+  await p.keyboard.press('Escape');
+  kontrol('odak açan düğmeye döner', await p.evaluate(() => document.activeElement.id === 'topAddVeznedarBtn'));
+  await p.locator('#mutTableBody tr').nth(2).focus();
+  await p.keyboard.press('Enter');
+  kontrol('satır Enter ile açılır', (await p.evaluate(() => location.hash)) === '#kisi');
+  kontrol('güvenlik ve kullanım hatasız', p.hatalar.length === 0, p.hatalar);
+  await p.context().close();
+}
+
 (async () => {
   if (!DOSYA_PAROLASI) { console.log('VEZNE_DOSYA_PAROLASI gerekli'); process.exit(2); }
   const b = await chromium.launch();
   const isler = {
     veriEsitligi, genelBakis, kpi, pano, gorunumVeOturum, salOkunur, telefon, kasaTemel, eskidenGecis, kayitGuvenligi, sifirlama, excel,
+    kurguAktarim, kurguKayit, kurguPano, guvenlikVeKullanim, duzen,
     uzerineYaz: (x) => buyukAktarim(x, 'replace', 6000, '6000'),
     ekle: (x) => buyukAktarim(x, 'merge', 30000, '48718'),
     yedekDepo: (x) => buyukAktarim(x, 'replace', 6000, '6000', 'yedekdepo')

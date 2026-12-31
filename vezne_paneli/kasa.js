@@ -4,7 +4,7 @@
   // şifresiyle ayrı ayrı "zarflanır"; böylece dosya parolası bir bilgisayarda bir kez sorulur.
   const KASA_TUR = 600000; // PBKDF2-SHA256
   const ANAHTAR_KEY = 'veznepro_anahtar'; // sessionStorage: yalnızca bu sekme, yalnızca oturum boyunca
-  const kasa = { ham: null, anahtar: null, var: false, no: 0, satirlar: null, zaman: '', boyut: 0, denetim: null, dosyaParola: '' };
+  const kasa = { ham: null, anahtar: null, var: false, no: 0, satirlar: null, zaman: '', boyut: 0, denetim: null, kullanicilar: null, oturum: null, dosyaParola: '' };
 
   const metindenBayt = (s) => new TextEncoder().encode(s);
   const bayttanMetin = (b) => new TextDecoder().decode(b);
@@ -105,7 +105,7 @@
 
   // ---------- Kaydetme ----------
   let kayitIsi = null;
-  let kirliDurum = false, kirliDenetim = false;
+  let kirliDurum = false, kirliDenetim = false, kirliKullanici = false;
 
   function saveState() {
     invalidateLedgerCache();
@@ -116,12 +116,13 @@
     if (kayitIsi || !kasa.anahtar || !kasa.var) return;
     kayitIsi = (async () => {
       await null; // aynı tıklamadaki art arda kayıtları birleştir
-      while (kirliDurum || kirliDenetim) await kasayaYaz();
+      while (kirliDurum || kirliDenetim || kirliKullanici) await kasayaYaz();
       uyariKaldir('kayit');
     })().catch((e) => {
       console.error('Kayıt hatası:', e);
       kirliDurum = true;
       kirliDenetim = !!kasa.denetim;
+      kirliKullanici = !!kasa.kullanicilar;
       kayitUyarisi(e);
     }).finally(() => { kayitIsi = null; });
   }
@@ -129,12 +130,18 @@
 
   async function kasayaYaz(zorla) {
     const kayitlar = {};
-    const durumVar = kirliDurum;
     if (kirliDenetim) {
       kirliDenetim = false;
+      // İki sekme açıkken birinin günlüğü ötekininkini silmesin
+      const eski = await depoOku('denetim');
+      kasa.denetim = denetimBirlestir(kasa.denetim, eski ? await desifrele(kasa.anahtar, 'denetim', eski) : []);
       kayitlar.denetim = await sifrele(kasa.anahtar, 'denetim', kasa.denetim);
     }
-    if (durumVar) {
+    if (kirliKullanici) {
+      kirliKullanici = false;
+      kayitlar.kullanicilar = await sifrele(kasa.anahtar, 'kullanicilar', kasa.kullanicilar.map(kullaniciOzeti));
+    }
+    if (kirliDurum) {
       kirliDurum = false;
       const { ccb, banka, ...gerisi } = state;
       // Satırlar büyüktür ve yalnızca aktarımda/elle eklemede değişir
@@ -215,8 +222,18 @@
     const ham = await zarfAc(d.dosya, parola);
     if (!ham) return false;
     const acik = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64Oku(d.iv) }, await anahtarYap(ham), b64Oku(d.veri));
-    new Function('window', bayttanMetin(await akistanGecir(acik, new DecompressionStream('gzip'))))(window);
+    window.VEZNE_SEED = tohumKur(JSON.parse(bayttanMetin(await akistanGecir(acik, new DecompressionStream('gzip')))));
     return true;
+  }
+  // Satırlar dosyada sıra numaralarıyla sıkıştırılmıştır (gün, kişi, kaynak, tür, durum)
+  function tohumKur({ D, S, ST, TP, C, CCB, BNK, meta, ekler }) {
+    return {
+      meta,
+      ekler,
+      cashiers: C.map((x) => ({ code: x[0], name: x[1], dept: x[2], muhim: x[3], devir: x[4], devirDate: meta.devirDate, status: 'Aktif', attendance: x[5], attendanceNote: x[6], note: '' })),
+      ccb: CCB.map((r) => ({ no: r[11], date: D[r[0]], status: ST[r[10]] || '', code: C[r[1]][0], name: C[r[1]][1], source: S[r[2]] || '', type: TP[r[3]], bas: r[5], adet: r[9], tutar: r[4], bekKap: r[6], kap: r[7], fark: 0, onayB: r[8] })),
+      banka: BNK.map((r) => ({ date: D[r[0]], code: C[r[1]][0], name: C[r[1]][1], amount: r[2], muhim: S[r[3]] || '' }))
+    };
   }
 
   // ---------- Kasayı kurma ve açma ----------
@@ -227,12 +244,14 @@
     const d = Object.assign(temel, kayit);
     d.settings = Object.assign(createInitialState().settings, kayit.settings || {});
     ['cashiers', 'ccb', 'banka', 'adjustments', 'advances', 'desmerLogs', 'tutanaklar', 'posTerminals', 'importHistory'].forEach((a) => { if (!Array.isArray(d[a])) d[a] = []; });
-    return d;
+    if (!d.kanbanStage || typeof d.kanbanStage !== 'object') d.kanbanStage = {};
+    return panoTasi(d);
   }
 
   async function kasayiKur() {
     loadState(); // dosyadaki veri + varsa v2.4–v3.1 kaydındaki değişiklikler
     state.kurulumTutanak = createSeedTutanaklar();
+    panoTasi(state);
     kasa.no = 0;
     kasa.satirlar = null;
     await depoYaz({ zarf: { v: 1, dosya: await zarfla(kasa.ham, kasa.dosyaParola) }, denetim: await sifrele(kasa.anahtar, 'denetim', []) });
@@ -268,31 +287,9 @@
   async function denetimiYukle() {
     const kayit = await depoOku('denetim');
     const eski = kayit ? await desifrele(kasa.anahtar, 'denetim', kayit) : [];
-    const acikta = loadUsersDb().audit; // giriş öncesi denemeler ve eski sürümün günlüğü
-    kasa.denetim = acikta.concat(eski).sort((a, b) => String(b.time).localeCompare(String(a.time))).slice(0, 500);
+    const acikta = acikKullanicilar().audit; // giriş öncesi denemeler ve eski sürümün günlüğü
+    kasa.denetim = denetimBirlestir(acikta, eski);
     if (acikta.length) kirliDenetim = true;
-  }
-
-  // Kullanıcı listesi girişten önce gerekir, açıkta durur. İşlem günlüğü personel adı taşır, kasadadır.
-  function loadUsersDb() {
-    let users = [], audit = [];
-    try {
-      const p = JSON.parse(localStorage.getItem(USERS_KEY));
-      if (p && Array.isArray(p.users)) { users = p.users; audit = Array.isArray(p.audit) ? p.audit : []; }
-    } catch (_) {}
-    return { users, audit: kasa.denetim || audit };
-  }
-  function saveUsersDb(db) {
-    try {
-      localStorage.setItem(USERS_KEY, JSON.stringify({ users: db.users, audit: kasa.denetim ? [] : db.audit }));
-    } catch (e) {
-      console.error('Kullanıcı veritabanı kaydedilemedi:', e);
-    }
-    if (kasa.denetim) {
-      kasa.denetim = db.audit;
-      kirliDenetim = true;
-      kayitBaslat();
-    }
   }
 
   // ---------- Giriş akışı ----------
@@ -340,7 +337,7 @@
       bekleyenGiris = null;
       await oturumAc(g.db, g.user, g.pw, 'dosyaError');
     } else {
-      girisFormu(loadUsersDb().users.length ? 'authLoginForm' : 'authSetupForm');
+      girisFormu(acikKullanicilar().users.length ? 'authLoginForm' : 'authSetupForm');
     }
   }
 
@@ -356,10 +353,10 @@
       return;
     }
 
-    const db = loadUsersDb();
+    const db = acikKullanicilar();
     const user = db.users.find((u) => normUser(u.username) === uname);
     let ham = null, valid = false;
-    if (user && user.status !== 'Pasif') {
+    if (user && user.status !== 'Pasif') { // rol ve durumun aslı kasadadır, aşağıda yeniden bakılır
       if (user.anahtar) { ham = await zarfAc(user.anahtar, pw); valid = !!ham; }
       else valid = !!user.hash && hashPassword(pw, user.salt) === user.hash;
     }
@@ -375,7 +372,6 @@
     }
     delete locks[uname];
     saveAuthLocks(locks);
-    user.lastLogin = new Date().toISOString();
     if (ham && !kasa.anahtar) await kasaAnahtarla(ham);
     await oturumAc(db, user, pw, 'authError');
   }
@@ -398,17 +394,28 @@
       alanHatasi(hataAlani, 'Tarayıcıdaki kayıt açılamadı: ' + (e.message || e.name));
       return;
     }
-    // Şifreyle doğrulama artık zarfın açılmasıdır; zayıf özet, geri dönüş gerekmiyorsa silinir
-    if (!user.anahtar || ilkKurulum) user.anahtar = await zarfla(kasa.ham, pw);
-    if (!eskiKayitVar()) { delete user.salt; delete user.hash; }
+    await kullanicilariYukle();
     const yeniKisi = !db.users.includes(user);
-    if (yeniKisi) db.users.push(user);
+    if (yeniKisi) kasa.kullanicilar.push(user);
+    const rolsuz = ilkKurulum && !yeniKisi && !user.role; // tarayıcı kaydı silinmiş; dosya parolasını bilen yeniden kurar
+    const ben = kasa.kullanicilar.find((u) => normUser(u.username) === normUser(user.username));
+    if (!ben || ben.status === 'Pasif') {
+      kasa.anahtar = kasa.ham = kasa.kullanicilar = null;
+      alanHatasi(hataAlani, 'Bu hesap pasif. Sistem yöneticinize başvurun.');
+      return;
+    }
+    if (rolsuz) ben.role = 'admin';
+    // Şifreyle doğrulama artık zarfın açılmasıdır; zayıf özet, geri dönüş gerekmiyorsa silinir
+    ben.anahtar = user.anahtar && !ilkKurulum ? user.anahtar : await zarfla(kasa.ham, pw);
+    if (!eskiKayitVar()) { delete ben.salt; delete ben.hash; }
+    ben.lastLogin = new Date().toISOString();
+    kasa.oturum = ben;
     await denetimiYukle();
-    setSession(user);
+    setSession(ben);
     try { sessionStorage.setItem(ANAHTAR_KEY, b64Yaz(kasa.ham)); } catch (_) {}
-    saveUsersDb({ users: db.users, audit: kasa.denetim });
-    if (yeniKisi) logAudit('İlk kurulum', `Sistem yöneticisi oluşturuldu: ${user.username}`);
-    else logAudit('Giriş', `${user.username} (${ROLE_LABELS[user.role] || user.role})`);
+    saveUsersDb(loadUsersDb());
+    if (yeniKisi) logAudit('İlk kurulum', `Sistem yöneticisi oluşturuldu: ${ben.username}`);
+    else logAudit('Giriş', `${ben.username} (${ROLE_LABELS[ben.role] || ben.role})`);
     kasa.dosyaParola = '';
     applyTheme();
     startApp();
@@ -421,9 +428,8 @@
       ['Şifresiz eski kaydı sil', () => {
         if (!requirePerm('settings', 'Eski Kaydı Silme')) return;
         localStorage.removeItem(STORAGE_KEY);
-        const db = loadUsersDb();
-        db.users.forEach((u) => { if (u.anahtar) { delete u.salt; delete u.hash; } });
-        saveUsersDb(db);
+        kasa.kullanicilar.forEach((u) => { if (u.anahtar) { delete u.salt; delete u.hash; } });
+        saveUsersDb(loadUsersDb());
         logAudit('Şifresiz eski kayıt silindi', 'v3.1 ve öncesi');
         uyariKaldir('eski');
         showToast('Şifresiz eski kayıt silindi.');
@@ -501,6 +507,7 @@
       const zarf = await depoOku('zarf');
       const y = { bicim: 'veznepro-yedek', v: 1, surum: APP_VERSION, tarih: new Date().toISOString(), dosya: zarf.dosya, iv: b64Yaz(s.iv), veri: b64Yaz(s.veri) };
       dosyaIndir(JSON.stringify(y), 'application/json', `VeznePro_Yedek_${state.meta.mutabakatDate}.json`);
+      logAudit('Yedek indirildi', `${satirSayisi(state.ccb.length + state.banka.length)} satır, şifreli`);
       showToast('Şifreli yedek indirildi. Dosya parolasıyla açılır.');
     } catch (e) { showToast('Yedek hazırlanırken hata oluştu: ' + e.message); }
   }
@@ -565,16 +572,18 @@
       alanHatasi('authInfo', 'Bu tarayıcı şifreli dosyayı açamıyor. Dosyayı bilgisayara kaydedip güncel Chrome veya Edge ile açın.');
       return;
     }
-    const kullanicilar = loadUsersDb().users;
+    const kullanicilar = acikKullanicilar().users;
     kasa.var = !!(await depoOku('zarf')) && !!(await depoOku('durum'));
     const s = getSession();
-    const user = s && kullanicilar.find((u) => normUser(u.username) === normUser(s.username) && u.status !== 'Pasif');
     let ham = null;
     try { ham = sessionStorage.getItem(ANAHTAR_KEY); } catch (_) {}
-    if (user && ham && kasa.var) {
+    if (s && ham && kasa.var) {
       try {
         await kasaAnahtarla(b64Oku(ham));
         await kasayiYukle();
+        await kullanicilariYukle();
+        kasa.oturum = kasa.kullanicilar.find((u) => normUser(u.username) === normUser(s.username) && u.status !== 'Pasif') || null;
+        if (!kasa.oturum) throw new Error('Kullanıcı bulunamadı');
         await denetimiYukle();
         startApp();
         eskiKayitUyarisi();
@@ -582,7 +591,7 @@
       } catch (e) {
         console.error('Oturum sürdürülemedi:', e);
         kasa.anahtar = null;
-        kasa.denetim = null;
+        kasa.denetim = kasa.kullanicilar = kasa.oturum = null;
       }
     }
     clearSession();

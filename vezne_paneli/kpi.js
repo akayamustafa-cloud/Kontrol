@@ -469,6 +469,7 @@
       window.XLSX.utils.book_append_sheet(wb, ws, isim);
     });
     window.XLSX.writeFile(wb, ad + '.xlsx');
+    logAudit('Excel indirildi', ad);
     showToast(`${ad}.xlsx indirildi.`);
   }
 

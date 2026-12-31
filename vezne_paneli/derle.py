@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""VeznePro v2.9 HTML dosyasından v3.2'yi üretir: v3.0 "Cam & Ada" görünümü, v3.1 KPI & Risk
-Karnesi, v3.2 şifreli kasa. Çıktı tek dosyadır, hiçbir internet adresine bağlanmaz.
+"""VeznePro v2.9 HTML dosyasından v3.3'ü üretir: v3.0 "Cam & Ada" görünümü, v3.1 KPI & Risk
+Karnesi, v3.2 şifreli kasa, v3.3 kurgu/güvenlik/kullanım revizyonu. Çıktı tek dosyadır,
+hiçbir internet adresine bağlanmaz.
 
 Kullanım:  python vezne_paneli/derle.py Vezne_Yonetim_Paneli_v2.9.html [cikti.html]
 
 Gömülü veri dosya parolasıyla şifrelenir. Parola VEZNE_DOSYA_PAROLASI ortam değişkeninden
-okunur; yoksa güçlü bir parola üretilip bir kez ekrana yazılır. Gerekli paket: cryptography
+okunur; yoksa güçlü bir parola üretilip bir kez ekrana yazılır. Gerekli paketler: cryptography json5
 
 Her yama kaynakta tam bir kez eşleşmelidir; eşleşmezse derleme durur, dosya yazılmaz.
 Panel HTML'i gerçek personel ve tahsilat verisi taşır: depoya eklemeyin (.gitignore).
@@ -21,33 +22,16 @@ import sys
 import unicodedata
 from pathlib import Path
 
+import json5
+
+from revizyon import revizyon_yama
+from yama import YamaHatasi, arasi, tek
+
 KLASOR = Path(__file__).resolve().parent
-
-
-class YamaHatasi(SystemExit):
-    pass
 
 
 def oku(ad):
     return (KLASOR / ad).read_text(encoding="utf-8")
-
-
-def tek(metin, eski, yeni, ad):
-    n = metin.count(eski)
-    if n != 1:
-        raise YamaHatasi(f"[{ad}] kaynakta {n} kez bulundu, 1 bekleniyordu. Kaynak v2.9 mu?")
-    return metin.replace(eski, yeni)
-
-
-def arasi(metin, bas, son, yeni, ad):
-    """bas (dahil) ile son (hariç) arasını yeni ile değiştirir."""
-    if metin.count(bas) != 1:
-        raise YamaHatasi(f"[{ad}] başlangıç {metin.count(bas)} kez bulundu.")
-    i = metin.index(bas)
-    j = metin.find(son, i + len(bas))
-    if j < 0:
-        raise YamaHatasi(f"[{ad}] bitiş bulunamadı.")
-    return metin[:i] + yeni + metin[j:]
 
 
 def fonksiyon_sil(metin, ad):
@@ -151,7 +135,8 @@ ADA = """<div class="toast-bar" id="toastBar" role="status" aria-live="polite">
 
   """
 
-SURUM_NOTU = """<div>• <strong>v3.2</strong> — Şifreli kasa: gömülü veri ve tarayıcı kaydı AES-256 ile şifreli; içe aktarılan satırların tamamı kalıcı saklanıyor (önceki sürümlerde yenileyince siliniyordu); kaydedilemeyen değişiklik ve ikinci sekme uyarısı; şifreli yedek; dosya parolası değiştirme; Excel kütüphanesi ve yazı tipi dosyanın içinde, internet gerekmez</div>
+SURUM_NOTU = """<div>• <strong>v3.3</strong> — Kurgu, güvenlik ve kullanım revizyonu: "30.000" artık otuz bin okunur; tekrar aktarılan satırlar ayıklanır, aktarım geri alınabilir; raporlar yıla ayrılır; pano aşaması güne bağlıdır ve bütün kartlara ulaşılır; elle girişte açılış seçilen günden hesaplanır; roller şifreli kasada; her kayıt değişikliği işlem günlüğünde; tüm silmeler geri alınabilir; tablolarda işlem düğmeleri hep görünür; klavye ve ekran okuyucu desteği</div>
+                <div>• <strong>v3.2</strong> — Şifreli kasa: gömülü veri ve tarayıcı kaydı AES-256 ile şifreli; içe aktarılan satırların tamamı kalıcı saklanıyor (önceki sürümlerde yenileyince siliniyordu); kaydedilemeyen değişiklik ve ikinci sekme uyarısı; şifreli yedek; dosya parolası değiştirme; Excel kütüphanesi ve yazı tipi dosyanın içinde, internet gerekmez</div>
                 <div>• <strong>v3.1</strong> — KPI &amp; Risk Karnesi: turnover, nakit ve kredi kartı, iptal talepleri, kasa noksan/fazla tutanakları ve suistimal göstergeleri tek sayfada; dikkat edilecek 10 personel, kalanlar göster/gizle; dört sayfalı birleşik Excel; veznedar kartına İşe Giriş ve Ayrılış tarihi</div>
                 <div>• <strong>v3.0</strong> — Cam &amp; Ada tasarımı: 10 duvar kâğıdı, 6 vurgu rengi, cam seviyesi ve otomatik tema (Görünüm kartı); ikon rayına daralan yüzen menü; bildirimler ve oturum kapanış sayacı için dinamik ada; Genel Bakış'ta mutabakat halkaları ve 24 günlük nakit çubukları; panoda yaylı sürükleme, Esc ile iptal ve "→" ile ilerletme</div>
                 """
@@ -163,14 +148,14 @@ def yama(h):
     stil = h[i:j]
     stil = re.sub(r"rgba\((?:59, 130, 246|37, 99, 235),", "rgba(var(--vurgu-rgb),", stil)
     stil = stil.replace("#60a5fa", "var(--vurgu-yazi)")
-    h = h[:i] + stil + oku("tasarim.css") + oku("kpi.css") + oku("kasa.css") + h[j:]
+    h = h[:i] + stil + oku("tasarim.css") + oku("kpi.css") + oku("kasa.css") + oku("revizyon.css") + h[j:]
 
     # --- Sürüm ---
-    h = tek(h, "<title>VeznePro v2.9", "<title>VeznePro v3.2", "title")
-    h = tek(h, "const APP_VERSION = 'v2.9';", "const APP_VERSION = 'v3.2';", "APP_VERSION")
+    h = tek(h, "<title>VeznePro v2.9", "<title>VeznePro v3.3", "title")
+    h = tek(h, "const APP_VERSION = 'v2.9';", "const APP_VERSION = 'v3.3';", "APP_VERSION")
     for kimlik in ("authVersionTag", "appVersionTag"):
-        h = re.sub(rf'(id="{kimlik}"[^>]*>)v2\.9<', r"\1v3.2<", h, count=1)
-    h = tek(h, "Sürüm Geçmişi (Aktif: v2.9)", "Sürüm Geçmişi (Aktif: v3.2)", "sürüm başlığı")
+        h = re.sub(rf'(id="{kimlik}"[^>]*>)v2\.9<', r"\1v3.3<", h, count=1)
+    h = tek(h, "Sürüm Geçmişi (Aktif: v2.9)", "Sürüm Geçmişi (Aktif: v3.3)", "sürüm başlığı")
     h = tek(h, "<div>• <strong>v2.9</strong>", SURUM_NOTU + "<div>• <strong>v2.9</strong>", "sürüm notu")
 
     # --- Kenar menü ---
@@ -208,10 +193,10 @@ def yama(h):
     h = arasi(h, '<div class="toast-bar" id="toastBar"', "<script>", ADA, "ada")
 
     # --- Betik: eski işlevleri çıkar, katmanı BOOT öncesine ekle ---
-    for ad in ("showToast", "applyTheme", "bindKanbanPointerDnD", "loadUsersDb", "saveUsersDb", "saveState", "attemptLogin"):
+    for ad in ("showToast", "applyTheme", "bindKanbanPointerDnD", "loadUsersDb", "saveUsersDb", "saveState", "attemptLogin", "parseTrNumber", "normalizeFileUrl", "logAudit"):
         h = fonksiyon_sil(h, ad)
     h = tek(h, "  // ======================== BOOT ========================",
-            oku("tasarim.js") + oku("kpi.js") + oku("kasa.js") + "  // ======================== BOOT ========================", "katman")
+            oku("tasarim.js") + oku("kpi.js") + oku("kasa.js") + oku("revizyon.js") + "  // ======================== BOOT ========================", "katman")
     h = tek(h, "    wireEvents();\n    renderUserCard();", "    wireEvents();\n    kabukKur();\n    kpiKur();\n    renderUserCard();", "startApp")
     h = tek(h, "      else n.removeAttribute('aria-current');\n    });",
             "      else n.removeAttribute('aria-current');\n    });\n    kaydiriciyiGuncelle();\n    ipucuGizle();", "switchView")
@@ -405,18 +390,27 @@ def kasa_yama(h, parola):
     if "window.VEZNE_SEED=" not in h[i:j]:
         raise YamaHatasi("[veri] gömülü veri betiği bulunamadı.")
     tohum = h[i + len("<script>"):j]
-    ekler = []
+    ekler = {}
     for ad, fn in (("avans", "createSeedAdvances"), ("desmer", "createSeedDesmer"), ("pos", "createSeedPosTerminals"), ("tutanaklar", "createSeedTutanaklar")):
         h, govde = cikar(h, f"  function {fn}() {{", "\n  }\n", f" return tohumEk('{ad}', []);", fn)
-        ekler.append(f"{ad}:(function(){{{govde}\n}})()")
+        ekler[ad] = json5.loads(govde[govde.index("return [") + len("return "):govde.rindex("]") + 1])
     h, metin = cikar(h, "\n      adjustments: ", ",\n      advances: createSeedAdvances()", "tohumEk('duzeltme', [])", "düzeltmeler")
-    ekler.append("duzeltme:" + metin)
+    ekler["duzeltme"] = json5.loads(metin)
     h, metin = cikar(h, "      posTerminals: createSeedPosTerminals(),\n      kanbanStage: ", ",\n      importHistory:", "tohumEk('pano', {})", "pano")
-    ekler.append("pano:" + metin)
+    ekler["pano"] = json5.loads(metin)
+    veri = {"ekler": ekler}
+    for ad in ("D", "S", "ST", "TP", "C", "CCB", "BNK"):
+        m = re.search(rf"var {ad}=(\[.*?\]);\s*(?=var |window\.)", tohum, re.S)
+        if not m:
+            raise YamaHatasi(f"[veri] {ad} dizisi bulunamadı.")
+        try:
+            veri[ad] = json.loads(m.group(1))
+        except ValueError:
+            veri[ad] = json5.loads(m.group(1))
+    veri["meta"] = json5.loads(re.search(r"VEZNE_SEED=\{meta:(\{.*?\}),cashiers", tohum, re.S).group(1))
     i = h.index("<script>")
     j = h.index("</script>", i)
-    kod = tohum + "\nwindow.VEZNE_SEED.ekler={" + ",\n".join(ekler) + "};"
-    h = h[:i] + '<script type="application/json" id="kasaVerisi">' + sifrele(kod, parola) + h[j:]
+    h = h[:i] + '<script type="application/json" id="kasaVerisi">' + sifrele(json.dumps(veri, ensure_ascii=False, separators=(",", ":")), parola) + h[j:]
     # Örnek şablon ve yer tutuculardaki gerçek ad ve bilgisayar adı
     kisi = sorted(set(re.findall(r"'(\d{5,6})', '([^']+)', (?='[^']+ (?:Nakit|Kredi Kartı)'|\d)", h[h.index("function downloadSampleTemplate"):h.index("function exportMutabakatExcel")])))
     if not kisi:
@@ -556,7 +550,7 @@ def main():
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
     kaynak = Path(sys.argv[1])
-    cikti = Path(sys.argv[2]) if len(sys.argv) > 2 else kaynak.with_name("Vezne_Yonetim_Paneli_v3.2.html")
+    cikti = Path(sys.argv[2]) if len(sys.argv) > 2 else kaynak.with_name("Vezne_Yonetim_Paneli_v3.3.html")
     if cikti.resolve() == kaynak.resolve():
         raise SystemExit("Çıktı, kaynağın üzerine yazılamaz.")
     parola = os.environ.get("VEZNE_DOSYA_PAROLASI", "").strip()
@@ -565,7 +559,7 @@ def main():
         parola = parola_uret()
     if len(parola) < 12:
         raise SystemExit("Dosya parolası en az 12 karakter olmalı.")
-    sonuc = kasa_yama(yama(kaynak.read_text(encoding="utf-8")), parola)
+    sonuc = revizyon_yama(kasa_yama(yama(kaynak.read_text(encoding="utf-8")), parola))
     cikti.write_text(sonuc, encoding="utf-8")
     print(f"{cikti}  ({len(sonuc.encode('utf-8')) / 1024:.0f} KB)")
     if uretildi:
