@@ -171,6 +171,17 @@ Bunlar, bayrağın kendisinin değil, denetçi incelemesinin karar verdiğini g�
 ## 9. Kaynakça
 ACFE *Report to the Nations* ve *Fraud Tree* · Nigrini, M. (2012) *Benford's Law*, Wiley · IIA GTAG 13 & 16 · ISA 240, 500, 520 · COSO 2013 · Liu, Ting & Zhou (2008) *Isolation Forest* · GİB VKN ve NVİ TCKN algoritmaları · ISO 13616 (IBAN).
 
+## Ek model: Restoran maliyet analizi
+
+[`cikti/Restoran_Maliyet_Modeli.xlsx`](cikti/Restoran_Maliyet_Modeli.xlsx), ZAM Haber'in 01.01.2027 tarihli "Bir tabağın görünmeyen maliyeti" videosundaki 13 gider kalemini tabak başına maliyete, başabaş noktasına, fiyat tablolarına ve 2027 projeksiyonuna çevirir. Hile denetim modelinden bağımsızdır.
+
+- Girdiler `Varsayimlar` sayfasındadır. Her satır **VİDEO**, **VERİ** ya da **VARSAYIM** olarak etiketlidir. Müşteri sayısı, kişi başı hesap, hammadde ve kira videoda yoktur; kendi rakamlarınızla değiştirin.
+- "50-55 bin" personel ifadesi videoda ve tweet metninde farklıdır. Okuma biçimi aynı sayfadaki listeden seçilir.
+
+```bash
+python src/restoran_maliyet.py
+```
+
 ## Dizin yapısı
 
 ```
@@ -180,11 +191,12 @@ src/
   veri_uret.py       sentetik veri + ekilmiş hile senaryoları (ground truth)
   analiz.py          Python ileri istatistik / ML
   excel_model.py     Excel modeli (XlsxWriter, 90 bin formül)
+  restoran_maliyet.py  restoran maliyet modeli (bağımsız)
   dogrula.py         recall / precision / algoritma mutabakatı
   yeniden_hesapla.py LibreOffice ile kopya üzerinde yeniden hesaplama
   testler.py         test kütüphanesi (tek kaynak)
   ortak.py           VKN/TCKN/IBAN algoritmaları, normalizasyon
 veri/                ERP verisi (CSV) + gercek_anomaliler.csv
 dis_veri/            kazınan dış veri + yedek/
-cikti/               Hile_Denetim_Modeli.xlsx, dogrulama_raporu.md, py_*.csv
+cikti/               Hile_Denetim_Modeli.xlsx, Restoran_Maliyet_Modeli.xlsx, dogrulama_raporu.md, py_*.csv
 ```
